@@ -19,8 +19,12 @@ All notable changes to Freehand are recorded here. The format follows
 ### Fixed
 - Chat Completions normalizes malformed and alternate image blocks on send without rewriting the transcript;
   unusable images become text notes, and explicit 422 content-schema rejections can restore a pending edit (#70).
+- OpenAI-compatible Chat and Responses HTTP requests identify themselves as `freehand/<version>` instead of
+  Python urllib, avoiding User-Agent-based rejections by gateways such as Cloudflare (#85).
 - Web and desktop branch pickers show every local branch in a scrollable, searchable list, including older branches
   such as `main`, for both switching branches and choosing a new worktree base.
+- Model discovery in the CLI and terminal/web pickers uses safe error messages instead of raw service responses;
+  CLI discovery requests, including ChatGPT sign-in refresh, use a short timeout (#43).
 - Terminal image attachments in WSL accept Windows drive and UNC paths from drag-and-drop or pasted text,
   preserving literal backslashes and using `wslpath` for mount translation.
 - Saving a new connection or changing its endpoint or credentials checks its model list in the background,
