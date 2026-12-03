@@ -11,9 +11,10 @@ from freehand.snapshots import SnapshotError, Snapshots
 
 
 def git(cwd: Path, *args: str) -> str:
+    # Background maintenance can remove a transient lock between the before/after byte comparisons.
     return subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@localhost",
-                           "-c", "commit.gpgsign=false", *args], cwd=cwd, capture_output=True,
-                          text=True, check=True).stdout.strip()
+                           "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "-c", "gc.auto=0", *args],
+                          cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
 
 def repository(path: Path, git_dir: Path | None = None) -> None:
