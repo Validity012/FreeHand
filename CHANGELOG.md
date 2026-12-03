@@ -17,6 +17,9 @@ All notable changes to Freehand are recorded here. The format follows
   explicitly selected tiers are forwarded unchanged, while an unset tier leaves requests unchanged (#32).
 
 ### Fixed
+- Undo and file restores check the full restore plan before touching files, refusing to remove or overwrite nested
+  Git repositories and keeping checkpoints. Terminal and browser messages explain the blocked path, rewind previews
+  disable unsafe file restores, and unrelated files can still be restored individually (#59).
 - Web and desktop branch pickers show every local branch in a scrollable, searchable list, including older branches
   such as `main`, for both switching branches and choosing a new worktree base.
 - Terminal image attachments in WSL accept Windows drive and UNC paths from drag-and-drop or pasted text,
