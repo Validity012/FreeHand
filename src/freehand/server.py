@@ -436,7 +436,7 @@ class Hub:
                 # not set, the page shows thoughts as text (the terminal, short of room, shows their titles); the
                 # work of a turn is folded into one line either way
                 "show_thinking": settings.get("show_thinking") or "full",
-                "terminal": os.name == "posix",
+                "terminal": workbench.Terminal.available(),
                 "ready": self.ready(settings), "git": bool(cwd and session.git_root(cwd) is not None)}
 
     def ready(self, settings: dict[str, Any]) -> bool:
@@ -626,7 +626,7 @@ class Hub:
         if c.locked_elsewhere():
             raise ApiError(409, "This session is working in another process. Stop it before deleting it.")
         owned = [t for t in list(self.workbench.terminals.values()) if t.owner == sid]
-        if any(t.process.poll() is None for t in owned):
+        if any(t.alive() for t in owned):
             raise ApiError(409, "Close this conversation's integrated terminals before deleting it.")
         for terminal in owned:
             self.workbench.terminals.pop(terminal.id, None)

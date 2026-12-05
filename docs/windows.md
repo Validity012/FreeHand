@@ -52,9 +52,11 @@ freehand
 - `freehand -p` headless runs, `freehand web`, `freehand doctor`, sessions, skills and MCP servers.
 - The model's bash tool, `!command`, hooks, and snapshots through Git for Windows.
 - Image attachments from a path and from the Windows clipboard.
+- Integrated web terminals through ConPTY (`pywinpty`), defaulting to `pwsh.exe`, then `powershell.exe`, then
+  `cmd.exe`.
 
-Phase 2 of the port adds ConPTY-backed integrated terminals and an unsigned NSIS desktop installer. Until
-those land, the web page hides its terminal drawer and the desktop app is macOS/Linux only.
+An unsigned NSIS desktop installer is the remaining Phase 2 item; until it lands, the desktop app is macOS/Linux
+only.
 
 ## Security
 

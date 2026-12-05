@@ -112,7 +112,7 @@ jobs:
           tests/test_platform_compat.py tests/test_windows_cli.py
           tests/test_runtime.py tests/test_windows_smoke.py
           tests/test_inputs.py tests/test_hardening.py
-          tests/test_windows_workbench.py --maxfail=20
+          tests/test_windows_terminal.py tests/test_windows_workbench.py --maxfail=20
       - name: Install from the fork
         run: .\install.ps1 -Spec .
       - run: $env:Path = "$HOME\.local\bin;$env:Path"; freehand --version

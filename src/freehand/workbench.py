@@ -286,7 +286,7 @@ class Workbench:
 
     def idle_folder(self, cwd: Path, terminals: bool = False) -> None:
         if terminals:
-            require(not any(Path(t.cwd) == cwd.resolve() and t.process.poll() is None
+            require(not any(Path(t.cwd) == cwd.resolve() and t.alive()
                             for t in list(self.terminals.values())),
                     "Close terminals in this working folder before moving or removing it.", 409)
         for c in list(self.hub.controllers.values()):
@@ -729,7 +729,7 @@ class Workbench:
         raise WorkbenchError("Not found.", 404)
 
     def terminals_running(self) -> bool:
-        return any(t.process.poll() is None for t in list(self.terminals.values()))
+        return any(t.alive() for t in list(self.terminals.values()))
 
     def close(self) -> None:
         for term in list(self.terminals.values()):

@@ -8,6 +8,7 @@ All notable changes to Freehand are recorded here. The format follows
 
 ### Added
 - Native Windows support for the CLI and web interface through Git for Windows' bash, with a PowerShell installer.
+- Integrated terminals on Windows use ConPTY through pywinpty.
 
 ### Fixed
 - WebSocket HTTP proxy tunnels bracket IPv6 destination addresses correctly in CONNECT requests.
