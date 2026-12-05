@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from freehand import session
+from freehand.runtime import platform_compat
 
 EVENTS = ("on_session_start", "pre_bash", "post_bash", "post_turn")
 DEFAULT_TIMEOUT_S = 15.0
@@ -56,9 +57,11 @@ def run_event(event: str, payload: dict[str, Any], cwd: Path | None = None, *, b
         return None
     body = (json.dumps({"event": event, **payload}, ensure_ascii=False) + "\n").encode("utf-8")
     for spec in specs:
+        bash = platform_compat.find_bash() if platform_compat.is_windows() else None
+        argv = [bash, "-lc", spec["command"]] if bash else spec["command"]
         try:
             done = subprocess.run(
-                spec["command"], shell=True, input=body, capture_output=True,
+                argv, shell=bash is None, input=body, capture_output=True,
                 timeout=spec["timeout_s"], cwd=str(cwd) if cwd and cwd.is_dir() else None,
             )
         except subprocess.TimeoutExpired:

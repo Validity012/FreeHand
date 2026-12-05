@@ -31,7 +31,6 @@ import os
 import random
 import re
 import shutil
-import signal
 import socket
 import ssl
 import subprocess
@@ -57,6 +56,7 @@ try:                                   # imported as freehand.runtime.agent
     from . import progress as _progress
     from . import shellenv as _shellenv
     from . import calltrace as _trace
+    from . import platform_compat as _platform
 except ImportError:                    # run as a script (container mode): its own directory holds the siblings
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import auth as _auth  # noqa: E402
@@ -65,6 +65,7 @@ except ImportError:                    # run as a script (container mode): its o
     import progress as _progress  # noqa: E402
     import shellenv as _shellenv  # noqa: E402
     import calltrace as _trace  # noqa: E402
+    import platform_compat as _platform  # noqa: E402
 # Re-exported: the stream helpers live with the providers.
 StreamFailure, StreamInterrupted = _providers.StreamFailure, _providers.StreamInterrupted
 iter_sse, read_stream = _providers.iter_sse, _providers.read_stream
@@ -798,10 +799,7 @@ class Agent:
             self._cancel.set()
             proc, resp, abort = self._proc, self._resp, self._abort
         if proc is not None:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
+            _platform.kill_process_tree(proc)
         if abort is not None:
             try:
                 abort()
@@ -915,7 +913,8 @@ class Agent:
             p.write_bytes(raw)
         # The prompt names the transcript by its real path, wherever this session lives, and an image in the words of
         # the API whose format transcript.json is in.
-        self.prompt = (raw.decode("utf-8").replace("{transcript_path}", str(self.h / "transcript.json"))
+        self.prompt = (raw.decode("utf-8").replace("\r\n", "\n")
+                       .replace("{transcript_path}", str(self.h / "transcript.json"))
                        .replace("{image_part}", self.provider.image_part))
         if self.cfg.get("progress_updates") is True:
             self.prompt += _progress.PROMPT
@@ -1496,7 +1495,7 @@ class Agent:
             return f"bash: timeout_s must be a number of seconds, got {json.dumps(raw_timeout)[:200]}; the command was not run"
         if timeout < 1 or timeout > 86400:
             return f"bash: timeout_s must be between 1 and 86400 seconds, got {timeout}; the command was not run"
-        cwd = self.cfg.get("workdir") or "/app"
+        cwd = self.cfg.get("workdir") or _platform.default_workdir()
         Path(cwd).mkdir(parents=True, exist_ok=True)
         outfile = self.out_path(k)
         env = _shellenv.filter_env(dict(os.environ), self.cfg.get("shell_environment_policy"))
@@ -1506,37 +1505,31 @@ class Agent:
             if blocked:
                 return f"bash: blocked by hook: {blocked}"
         t1 = now()
-        shell = shutil.which("bash") or shutil.which("sh") or "bash"
+        shell = _platform.find_bash()
+        if shell is None:
+            return ("bash: no bash executable found. Install Git for Windows "
+                    "(https://git-scm.com/download/win) or set FREEHAND_BASH to bash.exe.")
         with open(outfile, "wb") as f:
             f.write(f"$ {cmd}\n".encode())
             f.flush()
             argv = [shell, "-lc", cmd]
             p = subprocess.Popen(argv, cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
-                                 stdin=subprocess.DEVNULL, start_new_session=True, env=env)
+                                 stdin=subprocess.DEVNULL, **_platform.popen_kwargs(), env=env)
             with self._cancel_lock:
                 self._proc = p
                 cancelled = self._cancel.is_set()
             if cancelled:
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except (ProcessLookupError, PermissionError):
-                    pass
+                _platform.kill_process_tree(p)
             killed = False
             try:
                 rc = p.wait(timeout=timeout)
             except KeyboardInterrupt:          # the person interrupted: the command's own session never sees Ctrl-C
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _platform.kill_process_tree(p)
                 p.wait()
                 raise
             except subprocess.TimeoutExpired:
                 killed = True
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _platform.kill_process_tree(p)
                 rc = p.wait()
             finally:
                 with self._cancel_lock:

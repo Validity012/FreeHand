@@ -270,3 +270,19 @@ def test_an_image_path_in_a_message_is_attached(tmp_path):
     parts = srv.requests[0]["input"][-1]["content"]
     assert parts[0]["text"].endswith("what is in shot.png?") and parts[1]["type"] == "input_image"
     assert "shot.png·40bytes" in re.sub(r"\s", "", drv.out)              # long paths wrap; under 1 KB in bytes
+
+
+def test_windows_clipboard_reads_powershell(monkeypatch):
+    from freehand import inputs
+    import base64
+    png = b"\x89PNG\r\n\x1a\n"
+    seen = {}
+
+    def fake_run(args, **kwargs):
+        seen["args"] = args
+        return type("R", (), {"returncode": 0, "stdout": base64.b64encode(png).decode()})()
+
+    monkeypatch.setattr(inputs.sys, "platform", "win32")
+    monkeypatch.setattr(inputs.subprocess, "run", fake_run)
+    assert inputs.clipboard_image() == png
+    assert "powershell.exe" in seen["args"][0].lower()

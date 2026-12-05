@@ -14,6 +14,7 @@ from typing import Any, Iterable
 from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.history import FileHistory
 
+from freehand.runtime import platform_compat
 from freehand.runtime.agent import image_part, truncate_middle
 from freehand.session import GIT
 
@@ -224,6 +225,25 @@ def clipboard_image() -> bytes | None:
                         data = Path(path).read_bytes()
                         return data or None
             return None
+        if sys.platform == "win32":
+            script = (
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$img = [System.Windows.Forms.Clipboard]::GetImage(); "
+                "if ($img) { $ms = New-Object System.IO.MemoryStream; "
+                "$img.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); "
+                "[Convert]::ToBase64String($ms.ToArray()) }"
+            )
+            try:
+                done = subprocess.run(["powershell.exe", "-NoProfile", "-STA", "-Command", script],
+                                      capture_output=True, text=True, timeout=15)
+            except (OSError, subprocess.SubprocessError):
+                return None
+            import base64
+            try:
+                data = base64.b64decode(done.stdout.strip())
+            except ValueError:
+                return None
+            return data if 0 < len(data) <= 4_000_000 else None
         if os.environ.get("WAYLAND_DISPLAY") and shutil.which("wl-paste"):
             types = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True, timeout=5).stdout
             if "image/png" in types.split():
@@ -255,8 +275,11 @@ def run_shell(command: str, cwd: Path, max_chars: int = 40000,
     """Run the person's own `!command` in their shell environment. Returns (exit code, output, middle-truncated).
     *started* is given the process, so that it can be stopped (the page's Esc); it runs in a group of its own, so
     stopping it stops what it started too. *output* gets the output as it comes, for the screen to show it live."""
-    proc = subprocess.Popen(["bash", "-lc", command], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
+    bash = platform_compat.find_bash()
+    if bash is None:
+        raise RuntimeError("bash is required for !commands; install Git for Windows or set FREEHAND_BASH")
+    proc = subprocess.Popen([bash, "-lc", command], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            stdin=subprocess.DEVNULL, **platform_compat.popen_kwargs())
     if started:
         started(proc)
     chunks = output if output is not None else []
@@ -282,13 +305,5 @@ def shown_so_far(chunks: list[bytes], limit: int = 200_000) -> str:
 
 
 def stop_shell(proc: Any) -> None:
-    import signal
-    try:
-        os.killpg(proc.pid, signal.SIGTERM)
-        proc.wait(2)
-    except (OSError, subprocess.TimeoutExpired):
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
+    platform_compat.kill_process_tree(proc)
     proc.wait()

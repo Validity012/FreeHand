@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -16,6 +17,8 @@ import pytest
 import freehand
 from fakes import (FakeResponses, call, developer_texts, expected_prompt, load_runtime, make_session, meta, run_runner,
                    say, send_sse, transcript)
+
+PYTHON = "python" if os.name == "nt" else "python3"
 
 
 def serve(handler_cls):
@@ -212,7 +215,7 @@ def test_context_suffix_edit_preserves_prefix_without_reloading_framework(tmp_pa
         # Keep the complete first stage; replace only the second stage with a summary.
         keep = len(srv.requests[1]["input"])
         command = "\n".join([
-            "python3 - <<'PY'",
+            f"{PYTHON} - <<'PY'",
             "import json, os",
             "from pathlib import Path",
             "h = Path(os.environ['FREEHAND_SESSION'])",
@@ -291,7 +294,7 @@ def test_invalid_transcript_json_keeps_the_previous_context(tmp_path):
 def test_api_rejected_transcript_edit_restores_last_accepted_context(tmp_path, rejection, resume):
     requests = []
     edit = "\n".join([
-        "python3 - <<'PY'",
+        f"{PYTHON} - <<'PY'",
         "import json, os",
         "from pathlib import Path",
         "p = Path(os.environ['FREEHAND_SESSION']) / 'transcript.json'",
@@ -377,7 +380,7 @@ def test_unhandled_runtime_error_is_recorded_as_stopped(tmp_path):
 
 # ---- tools ----------------------------------------------------------------------------------------------------------- #
 IMAGE_INTO_TRANSCRIPT = "\n".join([
-    "python3 - <<'PY'",
+    f"{PYTHON} - <<'PY'",
     "import base64, json, os",
     "from pathlib import Path",
     "p = Path(os.environ['FREEHAND_SESSION']) / 'transcript.json'",
@@ -399,6 +402,35 @@ def test_bash_timeout_kills_process_group(tmp_path):
         srv.close()
     outs = [i["output"] for i in transcript(h) if i.get("type") == "function_call_output"]
     assert "[killed after 1s timeout]" in outs[0]
+
+
+def test_bash_tool_reports_a_missing_bash(monkeypatch, tmp_path):
+    srv = FakeResponses([[call("bash", 1, command="echo hi")], [say("ok")]])
+    try:
+        h = make_session(tmp_path, srv.url)
+        mod = load_runtime(h)
+        monkeypatch.setattr(mod._platform, "find_bash", lambda: None)
+        assert mod.Agent(h).run() == 0
+    finally:
+        srv.close()
+    outs = [i["output"] for i in transcript(h) if i.get("type") == "function_call_output"]
+    assert "no bash" in outs[0].lower()
+
+
+def test_bash_timeout_kills_a_spawned_child(tmp_path):
+    marker = tmp_path / "work" / "child-alive.txt"
+    started = tmp_path / "work" / "child-started.txt"
+    command = f"echo started > {started.name}; (sleep 3; echo late > {marker.name}) & wait"
+    srv = FakeResponses([[call("bash", 1, command=command, timeout_s=1)], [say("ok")]])
+    try:
+        h = make_session(tmp_path, srv.url)
+        assert load_runtime(h).Agent(h).run() == 0
+    finally:
+        srv.close()
+    import time
+    time.sleep(3.5)
+    assert started.exists()
+    assert not marker.exists()
 
 
 def test_the_model_views_an_image_by_adding_it_to_the_transcript(tmp_path):
