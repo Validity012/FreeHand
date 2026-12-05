@@ -86,8 +86,9 @@
       overviewRow(tr("Files", "文件"), () => openPanel("files"), "file"),
       ...(view.session ? [overviewRow(tr("Changes", "改动"), () => openPanel("changes"), "pencil", "",
         "overview-changes")] : []),
-      overviewRow(tr(dock.hidden ? "Terminal" : "Hide terminal", dock.hidden ? "终端" : "隐藏终端"),
-        () => terminal.toggle(), "terminal", `${MOD}J`, "overview-terminal"),
+      ...(view.overview?.terminal === false ? [] : [overviewRow(
+        tr(dock.hidden ? "Terminal" : "Hide terminal", dock.hidden ? "终端" : "隐藏终端"),
+        () => terminal.toggle(), "terminal", `${MOD}J`, "overview-terminal")]),
       ...(view.session ? ["-", editorRow()] : []),
       ...(summary?.repo && view.session ? ["-",
         ...(quick?.action ? [overviewRow(tr(quick.label, QUICK_ZH[quick.label]),
@@ -630,6 +631,10 @@
       if (!list.length) hideDock();
     }
     function show() {
+      if (view.overview?.terminal === false) {
+        status.textContent = tr("Integrated terminals require macOS or Linux.");
+        return Promise.resolve();
+      }
       dock.hidden = false;
       layout();
       if (loading?.version === revision) return loading.promise;

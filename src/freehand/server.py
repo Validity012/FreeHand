@@ -436,6 +436,7 @@ class Hub:
                 # not set, the page shows thoughts as text (the terminal, short of room, shows their titles); the
                 # work of a turn is folded into one line either way
                 "show_thinking": settings.get("show_thinking") or "full",
+                "terminal": os.name == "posix",
                 "ready": self.ready(settings), "git": bool(cwd and session.git_root(cwd) is not None)}
 
     def ready(self, settings: dict[str, Any]) -> bool:

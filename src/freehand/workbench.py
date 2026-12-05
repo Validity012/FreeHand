@@ -552,7 +552,10 @@ class Workbench:
                 command, name = data.get("command"), data.get("name")
                 require(command is None or (isinstance(command, str) and len(command) <= 4000),
                         "A script is one command line of up to 4000 characters.")
-                term = Terminal(cwd, c.dir.name)
+                try:
+                    term = Terminal(cwd, c.dir.name)
+                except ValueError as exc:
+                    raise WorkbenchError(str(exc), 409, code="unsupported") from None
                 term.name = str(name)[:60] if isinstance(name, str) else ""
                 self.terminals[term.id] = term
                 if command:
@@ -572,7 +575,10 @@ class Workbench:
                 raise WorkbenchError("Unknown terminal operation.")
             return {"ok": True}
         if action == "open-folder":
-            run(cwd, ["/usr/bin/open", str(cwd)] if sys.platform == "darwin" else ["xdg-open", str(cwd)])
+            if sys.platform == "win32":
+                os.startfile(str(cwd))
+            else:
+                run(cwd, ["/usr/bin/open", str(cwd)] if sys.platform == "darwin" else ["xdg-open", str(cwd)])
             return {"ok": True}
         if action == "editor":
             editor = data.get("editor") or "code"
@@ -582,7 +588,8 @@ class Workbench:
             args = [editor, str(target)]
             if target.is_file() and editor != "zed":
                 args = [editor, "--goto", f"{target}:{max(1, line)}"]
-            run(cwd, args)
+            command = ["cmd.exe", "/c", *args] if sys.platform == "win32" else args
+            run(cwd, command)
             return {"ok": True}
         if action in ("save-as", "promote"):
             self.idle_folder(cwd)
