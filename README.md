@@ -41,6 +41,34 @@ them well: with weaker models, traditional harnesses still do better ([Results](
   <img src="docs/assets/readme-header-benchmarks.png" alt="Freehand versus first-party harnesses, OpenCode, Pi and DeepSeek Harness, averaged over five benchmarks with GPT-6-astra and Claude Opus 5.5: best mean score (63.2%), lowest mean cost per task ($3.23) and fastest mean normalized time per task (31.7 minutes).">
 </p>
 
+## What changed in this fork
+
+This is [Validity012/FreeHand](https://github.com/Validity012/FreeHand), a Windows-focused fork based on upstream
+`microsoft/FreeHand` at `a60d2bf`. Current release: **[0.1.4 Windows preview](https://github.com/Validity012/FreeHand/releases/tag/v0.1.4)**
+(unsigned NSIS installer).
+
+- **Native Windows support.** The CLI and web interface run on Windows 10 22H2/11 x64 without WSL, using Git for
+  Windows' `bash.exe`. `platform_compat.py` finds a real bash, rejects the `WindowsApps` WSL stub, honors
+  `FREEHAND_BASH`, and keeps POSIX behavior unchanged on macOS/Linux.
+- **Windows process control.** Timeouts and cancels kill the process tree with `taskkill /F /T`; Windows Job Objects
+  prevent background descendants from outliving the shell. Hooks and `!command` get the same treatment.
+- **Windows files and locks.** Session writer/busy checks and trash use `msvcrt` byte-range locks; CRLF is normalized
+  in prompts and command output; drive-letter save-as paths and UTF-8 Git paths work.
+- **Integrated terminals on Windows.** The web and desktop terminal drawer uses ConPTY through `pywinpty`; the default
+  shell is `pwsh.exe`, then `powershell.exe`, then `cmd.exe`.
+- **Windows desktop app.** Electron finds the bundled `resources/freehand/freehand.exe`; the CLI is a PyInstaller
+  bundle and the installer is NSIS. Desktop updates use this fork's release feed.
+- **Windows sign-in fix (0.1.4).** Sign-in callbacks bind their loopback port exclusively, so two pending sign-ins can
+  no longer share a port and produce “This sign-in link does not match the pending Freehand sign-in.”
+- **Windows CI.** The core suite runs in two deterministic Windows shards; POSIX/console-only tests skip with explicit
+  reasons. See [docs/windows.md](docs/windows.md).
+
+The model-facing prompt and tool interface are unchanged. macOS/Linux continue to use `fcntl`, `killpg`,
+`start_new_session`, and their existing desktop builds. The fork keeps upstream as the `upstream` remote; changes are
+on the `windows-native` branch and the current `main` of this fork.
+
+Full change list: [CHANGELOG.md](CHANGELOG.md). Windows setup and limitations: [docs/windows.md](docs/windows.md).
+
 ## News
 
 - **[2026.12]** 📄 Released the [Freehand paper](https://arxiv.org/abs/2612.02442) and open-sourced `freehand-ai` on [PyPI](https://pypi.org/project/freehand-ai/).
