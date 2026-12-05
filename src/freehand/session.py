@@ -847,9 +847,12 @@ def project_files(cwd: Path) -> list[Path]:
 
 
 def environment(cwd: Path) -> str:
+    from freehand.runtime import platform_compat
+
     system = platform.system()
     os_name = f"macOS {platform.mac_ver()[0]}" if system == "Darwin" else f"{system} {platform.release()}"
-    shell = Path(os.environ.get("SHELL") or "sh").name
+    shell_path = platform_compat.find_bash() or os.environ.get("SHELL") or "sh"
+    shell = Path(shell_path).name
     lines = [f"cwd: {cwd}", f"os: {os_name} ({platform.machine()})", f"shell: {shell} (commands run in bash -lc)",
              f"date: {time.strftime('%Y-%m-%d')}"]
     root = git_root(cwd)
