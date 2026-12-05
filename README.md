@@ -126,7 +126,7 @@ The desktop app is optional. It puts files, changes, Git and a terminal next to 
 sessions and settings with the terminal, so a session started in one continues in the other.
 
 The Windows x64 installer is
-[Freehand-0.1.3.exe](https://github.com/Validity012/FreeHand/releases/download/v0.1.3/Freehand-0.1.3.exe)
+[Freehand-0.1.4.exe](https://github.com/Validity012/FreeHand/releases/download/v0.1.4/Freehand-0.1.4.exe)
 from the fork's preview release. It is unsigned, so Windows SmartScreen may warn. macOS Apple Silicon `.dmg`/`.zip`
 and Linux `.AppImage`, `.deb` and `.rpm` preview installers remain on the upstream
 [GitHub Releases](https://github.com/microsoft/FreeHand/releases). Because signed and notarized macOS builds are

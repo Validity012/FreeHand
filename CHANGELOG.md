@@ -4,6 +4,11 @@ All notable changes to Freehand are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-05
+
+### Fixed
+- Windows sign-in callbacks bind their loopback port exclusively, so a second pending sign-in can no longer steal the callback and report "This sign-in link does not match the pending Freehand sign-in".
+
 ## [0.1.3] - 2026-12-05
 
 ### Added
