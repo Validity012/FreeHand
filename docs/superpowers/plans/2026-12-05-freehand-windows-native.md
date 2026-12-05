@@ -501,7 +501,7 @@ def test_bash_tool_reports_a_missing_bash(monkeypatch, tmp_path):
     assert "no bash" in outs[0].lower()
 ```
 
-
+```python
 def test_bash_timeout_kills_a_spawned_child(tmp_path):
     marker = tmp_path / "work" / "child-alive.txt"
     command = f"(sleep 3; echo late > {marker.name}) & wait"
