@@ -35,6 +35,7 @@ function installerNames(version, platform, arch, packageType) {
     if (packageType === "rpm") return [`freehand-desktop-${version}.x86_64.rpm`];
     return [`Freehand-${version}.AppImage`];
   }
+  if (platform === "win32" && arch === "x64") return [`Freehand-${version}.exe`];
   return [];
 }
 
@@ -134,6 +135,7 @@ function createUpdates({ currentVersion, channel, platform, arch, packageType, m
     const release = latestRelease(await releases(channel), currentVersion, channel);
     if (!release) return { message: `You're up to date on the ${channel} channel.` };
     if ((platform === "darwin" && !macSigned) || (platform === "linux" && !["AppImage", "deb"].includes(packageType))
+      || (platform === "win32" && packageType !== "nsis")
       || !installerNames(release.tag_name.slice(1), platform, arch, packageType).length) {
       return manual(release, platform === "darwin"
         ? "This Mac build cannot install updates in place: a Developer ID signature is required."

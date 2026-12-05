@@ -21,6 +21,7 @@ function fixture(t) {
     ["Freehand-macos-15-intel", "latest-mac.yml", ["Freehand-0.2.0-mac.zip", "Freehand-0.2.0.dmg"]],
     ["Freehand-ubuntu-24.04", "latest-linux.yml",
       ["Freehand-0.2.0.AppImage", "freehand-desktop_0.2.0_amd64.deb", "freehand-desktop-0.2.0.x86_64.rpm"]],
+    ["Freehand-windows-2022", "latest.yml", ["Freehand-0.2.0.exe"]],
   ];
   for (const [directory, manifest, names] of groups) {
     const dir = path.join(input, directory);
@@ -28,7 +29,7 @@ function fixture(t) {
     const files = names.map((name) => {
       const content = Buffer.from(`Offline artifact ${name}`);
       fs.writeFileSync(path.join(dir, name), content);
-      if (manifest === "latest-mac.yml") fs.writeFileSync(path.join(dir, `${name}.blockmap`), "blockmap");
+      if (manifest === "latest-mac.yml" || manifest === "latest.yml") fs.writeFileSync(path.join(dir, `${name}.blockmap`), "blockmap");
       return { url: name, sha512: crypto.createHash("sha512").update(content).digest("base64"), size: content.length };
     });
     fs.writeFileSync(path.join(dir, manifest), yaml.dump({ version, files, releaseDate: "2026-12-03T00:00:00.000Z" }));
@@ -55,8 +56,11 @@ test("merged manifests select the correct Mac zip and Linux package in the real 
   assert.ok(findFile(resolveFiles(linux, base), "AppImage").url.pathname.endsWith(".AppImage"));
   assert.equal(linux.files.length, 3);
   assert.ok(findFile(resolveFiles(linux, base), "rpm").url.pathname.endsWith(".x86_64.rpm"));
+  const windows = parseUpdateInfo(fs.readFileSync(path.join(f.output, "latest.yml"), "utf8"));
+  assert.equal(windows.files.length, 1);
+  assert.ok(findFile(resolveFiles(windows, base), "exe").url.pathname.endsWith(".exe"));
   const checksums = fs.readFileSync(path.join(f.output, "SHA256SUMS-desktop.txt"), "utf8").trim().split("\n");
-  assert.equal(checksums.length, 13);
+  assert.equal(checksums.length, 16);
   for (const line of checksums) {
     const [hash, name] = line.split("  ");
     assert.equal(hash, crypto.createHash("sha256").update(fs.readFileSync(path.join(f.output, name))).digest("hex"));
@@ -121,6 +125,8 @@ test("publishing creates exactly one preview draft for the selected commit", asy
   assert.ok(args.includes(options.commit)); assert.ok(!args.includes("--clobber"));
   assert.equal(args.filter((arg) => arg.endsWith("latest-mac.yml")).length, 1);
   assert.equal(args.filter((arg) => arg.endsWith("freehand-desktop-0.2.0.x86_64.rpm")).length, 1);
+  assert.equal(args.filter((arg) => arg.endsWith("latest.yml")).length, 1);
+  assert.equal(args.filter((arg) => arg.endsWith("Freehand-0.2.0.exe")).length, 1);
 });
 
 for (const draft of [true, false]) {

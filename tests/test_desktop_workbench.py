@@ -1,6 +1,7 @@
 """Desktop recovery and packaging contracts; no update server or user credentials."""
 from pathlib import Path
 import json
+import os
 import shutil
 import subprocess
 
@@ -19,6 +20,7 @@ def test_desktop_source_ui_and_cli_selection():
     assert result.stdout == "ok\n"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="simulates macOS service paths")
 @pytest.mark.parametrize("script", ["desktop_recovery.js", "desktop_service.js"])
 def test_desktop_service_recovery(script):
     node = shutil.which("node")
@@ -39,7 +41,9 @@ def test_packaging_includes_cli_and_signed_release_configuration():
     assert data["dependencies"]["electron-updater"]
     assert "bundle:cli" in data["scripts"]["dist"]
     source = (ROOT / "desktop" / "main.js").read_text()
-    assert source.index('"freehand", "freehand"') < source.index('const dirs =')
+    assert 'const bundledName = process.platform === "win32"' in source
+    assert source.index("const bundledName") < source.index("const dirs =")
+    assert "freehand.exe" in source
     updates = (ROOT / "desktop" / "updates.js").read_text()
     assert "updates.js" in data["build"]["files"]
     assert 'autoUpdater.autoDownload = false' in updates

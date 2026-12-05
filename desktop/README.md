@@ -27,12 +27,13 @@ These actions use the shared local server API, so they also work in `freehand we
 
 ## Supported platforms
 
-Desktop builds target **macOS (Apple Silicon and Intel)** and **Linux x64**. The release workflow builds on native
-macOS runners and Ubuntu 24.04; Linux packaging produces AppImage, deb and x86_64 RPM files.
+Desktop builds target **macOS (Apple Silicon and Intel)**, **Linux x64**, and **Windows x64**. The release workflow
+builds on native macOS runners, Ubuntu 24.04 and Windows Server 2022; Linux packaging produces AppImage, deb and
+x86_64 RPM files, and Windows produces an unsigned NSIS installer.
 RPM packages are intended for Fedora users; the build matrix does not test every Linux distribution.
-Linux ARM64 desktop builds are not covered by the release matrix. **Native Windows desktop: coming soon.**
-The CLI and web interface support macOS, Linux (including WSL2), and Windows 10/11 x64 through Git for Windows;
-WSL2 desktop GUI builds are not a release target. The published 0.1.1 macOS previews are ad-hoc signed, not Developer ID signed/notarized;
+Linux ARM64 desktop builds are not covered by the release matrix. The Windows installer is unsigned; SmartScreen
+may warn. The CLI and web interface support macOS, Linux (including WSL2), and Windows 10/11 x64 through Git for
+Windows; WSL2 desktop GUI builds are not a release target. The published 0.1.1 macOS previews are ad-hoc signed, not Developer ID signed/notarized;
 install them manually. See the update and release requirements below.
 
 ## Install the RPM on Fedora
@@ -63,6 +64,8 @@ npm start          # FREEHAND_BIN=/path/to/freehand npm start   uses a particula
 npm run smoke      # loads the page in a hidden window, prints one JSON line about it, quits
 ```
 
+On Windows the same commands run in PowerShell; `npm run bundle:cli` builds `desktop/runtime/freehand/freehand.exe`.
+
 `npm start` reads UI files from this checkout's `src/freehand/web/`, including when the background service is busy
 and still running an older build. Reopen or reload the window after UI edits. Authentication and API requests still
 go to the shared service, so running turns and terminals keep working. Packaged apps use their bundled UI snapshot;
@@ -89,7 +92,7 @@ install `rpm xz-utils` with apt on Ubuntu, or `rpm-build xz` with dnf on Fedora.
 build tools on its Ubuntu x64 runner.
 
 ```bash
-npm run dist       # dmg and zip on macOS, AppImage, deb and rpm on Linux, in desktop/dist/
+npm run dist       # dmg/zip on macOS, AppImage/deb/rpm on Linux, NSIS/zip on Windows, in desktop/dist/
 ```
 
 `build/icon.png` is the logo's square icon, edge to edge, for Linux and Windows. `build/icon-mac.png` is the same

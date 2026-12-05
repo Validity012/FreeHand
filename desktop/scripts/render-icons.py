@@ -16,6 +16,7 @@ import resvg_py
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = "src/freehand/web/favicon.svg"
 OUTPUTS = ("desktop/build/icon.png", "desktop/build/icon-mac.png")
+ICO = "desktop/build/icon.ico"
 
 
 def main():
@@ -33,12 +34,14 @@ def main():
     dock.putalpha(alpha)
     dock.alpha_composite(tile, (100, 100))
     dock.save(ROOT / OUTPUTS[1])
+    icon.save(ROOT / ICO, format="ICO",
+              sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
     # Tests can detect stale raster assets without adding image libraries to the application's dependencies.
-    hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (SOURCE, *OUTPUTS)}
+    hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (SOURCE, *OUTPUTS, ICO)}
     manifest = {"sha256": hashes, "size": 1024, "mac_tile": 824}
     (ROOT / "desktop/build/icons.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print("Rendered", ", ".join(OUTPUTS))
+    print("Rendered", ", ".join((*OUTPUTS, ICO)))
 
 
 if __name__ == "__main__":

@@ -55,8 +55,8 @@ freehand
 - Integrated web terminals through ConPTY (`pywinpty`), defaulting to `pwsh.exe`, then `powershell.exe`, then
   `cmd.exe`.
 
-An unsigned NSIS desktop installer is the remaining Phase 2 item; until it lands, the desktop app is macOS/Linux
-only.
+The fork also builds an unsigned NSIS desktop installer. See [desktop/README.md](../desktop/README.md) for the
+build and smoke-test commands; Windows SmartScreen may warn because the installer is unsigned.
 
 ## Security
 
@@ -67,3 +67,17 @@ your permissions. Use a container or VM for code you do not trust.
 
 - The Windows desktop installer is not part of this phase; see [desktop/README.md](../desktop/README.md).
 - POSIX-only test modules are skipped on Windows; the core suite runs on Windows CI.
+
+## Tests
+
+The core suite runs on Windows in two deterministic shards (CI uses the same split):
+
+```powershell
+uv run pytest -q --suite=core --shard=1/2
+uv run pytest -q --suite=core --shard=2/2
+```
+
+Tests that need a POSIX console, POSIX signals/process groups, `fcntl` locks, symlinks, Unix sockets, or
+`/bin/sh` skip on Windows with an explicit reason. The Windows-specific tests are
+`tests/test_platform_compat.py`, `tests/test_windows_cli.py`, `tests/test_windows_smoke.py`,
+`tests/test_windows_terminal.py`, and `tests/test_windows_workbench.py`.
