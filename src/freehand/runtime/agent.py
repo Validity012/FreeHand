@@ -44,11 +44,6 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-try:
-    import fcntl
-except ImportError:
-    fcntl = None  # type: ignore[assignment]
-
 try:                                   # imported as freehand.runtime.agent
     from . import auth as _auth
     from . import providers as _providers
@@ -1515,6 +1510,7 @@ class Agent:
             argv = [shell, "-lc", cmd]
             p = subprocess.Popen(argv, cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
                                  stdin=subprocess.DEVNULL, **_platform.popen_kwargs(), env=env)
+            job = _platform.kill_on_close_job(p)
             with self._cancel_lock:
                 self._proc = p
                 cancelled = self._cancel.is_set()
@@ -1534,6 +1530,7 @@ class Agent:
             finally:
                 with self._cancel_lock:
                     self._proc = None
+                _platform.close_job(job)
         self._check_cancel()                   # cancel() killed it: the turn ends, the output is not shown to the model
         dur = now() - t1
         if self.post_bash_hook:
@@ -1561,19 +1558,12 @@ class Agent:
     @contextlib.contextmanager
     def _session_lock(self) -> Iterator[None]:
         """Advisory lock per session directory so two processes (e.g. CLI and Web) cannot corrupt one session."""
-        if fcntl is None:
-            yield
-            return
         self.state_dir.mkdir(parents=True, exist_ok=True)
-        with open(self.state_dir / "session.lock", "a+") as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise SessionBusy(f"session {self.h.name} is already running in another Freehand process") from None
-            try:
+        try:
+            with _platform.file_lock(self.state_dir / "session.lock", blocking=False):
                 yield
-            finally:
-                fcntl.flock(f, fcntl.LOCK_UN)
+        except BlockingIOError:
+            raise SessionBusy(f"session {self.h.name} is already running in another Freehand process") from None
 
     # ---- loop ----------------------------------------------------------------------------------------------------------- #
     def status_line(self) -> str:

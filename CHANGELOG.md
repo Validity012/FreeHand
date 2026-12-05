@@ -13,6 +13,9 @@ All notable changes to Freehand are recorded here. The format follows
 - The core test suite runs on Windows in two deterministic shards; POSIX-only tests skip with reasons.
 
 ### Fixed
+- Windows session writer/busy locks use a native byte-range lock; hooks, `!command` descendants and the model bash tool are torn down with the Windows job object.
+- Windows editor launch refuses cmd.exe metacharacters in filenames instead of passing them to the shell.
+- The PowerShell installer propagates a failed `uv tool install` instead of printing success.
 - WebSocket HTTP proxy tunnels bracket IPv6 destination addresses correctly in CONNECT requests.
 - MCP ignores non-object JSON diagnostics on standard output while continuing to read valid protocol replies.
 - MCP tool discovery reports cyclic or incomplete pagination instead of returning duplicate or truncated tool lists.

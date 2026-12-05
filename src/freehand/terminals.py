@@ -189,5 +189,7 @@ class _WindowsTerminal:
     def close(self) -> None:
         try:
             self.process.close(force=True)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError("This terminal could not be closed; try again.") from exc
+        if self.process.isalive():
+            raise ValueError("This terminal could not be closed; try again.")

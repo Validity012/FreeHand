@@ -39,7 +39,7 @@ install them manually. See the update and release requirements below.
 ## Install the RPM on Fedora
 
 Download the `freehand-desktop-VERSION.x86_64.rpm` asset from
-[GitHub Releases](https://github.com/microsoft/FreeHand/releases) when available, replacing `VERSION` below with
+[GitHub Releases](https://github.com/Validity012/FreeHand/releases) when available, replacing `VERSION` below with
 that release's version. Install it with dnf so dependencies and installed files are managed by the system:
 
 ```sh
@@ -92,7 +92,7 @@ install `rpm xz-utils` with apt on Ubuntu, or `rpm-build xz` with dnf on Fedora.
 build tools on its Ubuntu x64 runner.
 
 ```bash
-npm run dist       # dmg/zip on macOS, AppImage/deb/rpm on Linux, NSIS/zip on Windows, in desktop/dist/
+npm run dist       # dmg/zip on macOS, AppImage/deb/rpm on Linux, NSIS on Windows, in desktop/dist/
 ```
 
 `build/icon.png` is the logo's square icon, edge to edge, for Linux and Windows. `build/icon-mac.png` is the same

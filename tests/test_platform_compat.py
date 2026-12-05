@@ -21,14 +21,15 @@ def test_find_bash_prefers_freehand_bash(monkeypatch, tmp_path):
     assert platform_compat.find_bash() == str(bash)
 
 
-def test_find_bash_rejects_the_windowsapps_stub(monkeypatch, tmp_path):
+@pytest.mark.parametrize("stub", [r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\bash.exe",
+                                  r"C:\Users\me\AppData\Local\Microsoft\windowsapps\bash.exe"])
+def test_find_bash_rejects_the_windowsapps_stub(monkeypatch, tmp_path, stub):
     monkeypatch.setattr(platform_compat, "IS_WINDOWS", True)
     monkeypatch.delenv("FREEHAND_BASH", raising=False)
     for name in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
         monkeypatch.setenv(name, str(tmp_path / name))
     monkeypatch.setattr(platform_compat.shutil, "which",
-                        lambda name: r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\bash.exe"
-                        if name == "bash" else None)
+                        lambda name: stub if name == "bash" else None)
     monkeypatch.setattr(platform_compat, "_runs_bash", lambda path: True)
     assert platform_compat.find_bash() is None
 

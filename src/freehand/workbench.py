@@ -242,17 +242,18 @@ def validate_advanced(values: dict) -> None:
 
 
 def locked(path: Path) -> bool:
+    from freehand.runtime import platform_compat
+
+    lock = path / ".state" / "session.lock"
+    if not lock.exists():
+        return False
     try:
-        import fcntl
-        with (path / ".state" / "session.lock").open("r") as stream:
-            try:
-                fcntl.flock(stream, fcntl.LOCK_SH | fcntl.LOCK_NB)
-                fcntl.flock(stream, fcntl.LOCK_UN)
-            except BlockingIOError:
-                return True
-    except (ImportError, OSError):
-        pass
-    return False
+        with platform_compat.file_lock(lock, exclusive=False, blocking=False):
+            return False
+    except BlockingIOError:
+        return True
+    except OSError:
+        return False
 
 
 class Workbench:
@@ -569,7 +570,10 @@ class Workbench:
             elif operation == "resize":
                 term.resize(int(data.get("rows", 30)), int(data.get("cols", 100)))
             elif operation == "close":
-                term.close()
+                try:
+                    term.close()
+                except ValueError as exc:
+                    raise WorkbenchError(str(exc), 409, code="unsupported") from None
                 self.terminals.pop(term.id)
             else:
                 raise WorkbenchError("Unknown terminal operation.")
@@ -588,7 +592,13 @@ class Workbench:
             args = [editor, str(target)]
             if target.is_file() and editor != "zed":
                 args = [editor, "--goto", f"{target}:{max(1, line)}"]
-            command = ["cmd.exe", "/c", *args] if sys.platform == "win32" else args
+            if sys.platform == "win32":
+                if any(ch in str(target) for ch in '&|<>^%!"'):
+                    raise WorkbenchError("This filename contains characters the editor launcher cannot handle "
+                                         "safely.", 400)
+                command = ["cmd.exe", "/d", "/s", "/c", *args]
+            else:
+                command = args
             run(cwd, command)
             return {"ok": True}
         if action in ("save-as", "promote"):

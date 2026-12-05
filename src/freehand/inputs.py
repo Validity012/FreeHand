@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 import re
+import signal
+import threading
 import shutil
 import subprocess
 import sys
@@ -91,7 +93,7 @@ class FileIndex:
         try:
             # NUL delimiters preserve names that Git otherwise quotes, including tabs, quotes and backslashes.
             out = subprocess.run([*GIT, "ls-files", "-z", "-co", "--exclude-standard"],
-                                 cwd=self.root, capture_output=True, text=True, timeout=5)
+                                 cwd=self.root, capture_output=True, text=True, encoding="utf-8", timeout=5)
             if out.returncode == 0:
                 return [f for f in out.stdout.split("\0") if f and not GENERATED.search(f)][:MAX_FILES]
         except (OSError, subprocess.SubprocessError):
@@ -280,6 +282,12 @@ def run_shell(command: str, cwd: Path, max_chars: int = 40000,
         raise RuntimeError("bash is required for !commands; install Git for Windows or set FREEHAND_BASH")
     proc = subprocess.Popen([bash, "-lc", command], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL, **platform_compat.popen_kwargs())
+    job = platform_compat.kill_on_close_job(proc)
+    if job is not None:
+        def reap() -> None:
+            proc.wait()
+            platform_compat.close_job(job)
+        threading.Thread(target=reap, daemon=True, name="freehand-shell-reap").start()
     if started:
         started(proc)
     chunks = output if output is not None else []
@@ -305,5 +313,9 @@ def shown_so_far(chunks: list[bytes], limit: int = 200_000) -> str:
 
 
 def stop_shell(proc: Any) -> None:
-    platform_compat.kill_process_tree(proc)
+    try:
+        platform_compat.kill_process_tree(proc, signal.SIGTERM)
+        proc.wait(2)
+    except (OSError, subprocess.TimeoutExpired):
+        platform_compat.kill_process_tree(proc)
     proc.wait()

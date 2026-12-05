@@ -65,7 +65,6 @@ your permissions. Use a container or VM for code you do not trust.
 
 ## Known limitations
 
-- The Windows desktop installer is not part of this phase; see [desktop/README.md](../desktop/README.md).
 - POSIX-only test modules are skipped on Windows; the core suite runs on Windows CI.
 
 ## Tests

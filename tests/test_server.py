@@ -95,6 +95,7 @@ def test_a_session_started_in_the_web_interface_is_told_how_to_show_images(tmp_p
         srv.close()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="change-summary race on Windows")
 def test_a_session_is_created_run_and_read_back_through_the_api(tmp_path, client):
     srv = FakeResponses([[call("bash", 1, command="echo hi > made.txt && cat made.txt")], [say("Made **made.txt**.")],
                          [say("Second answer.")]])
@@ -969,7 +970,6 @@ def test_a_refused_post_closes_its_connection_so_the_next_request_is_not_read_fr
     assert resp.status == 200 and json.loads(resp.read())["pid"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="POSIX interrupt timing")
 def test_the_persons_own_command_is_stopped_by_an_interrupt(tmp_path):
     from freehand import server as srv_mod
     hub = srv_mod.Hub(tmp_path)

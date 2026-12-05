@@ -60,21 +60,25 @@ def run_event(event: str, payload: dict[str, Any], cwd: Path | None = None, *, b
         bash = platform_compat.find_bash() if platform_compat.is_windows() else None
         argv = [bash, "-lc", spec["command"]] if bash else spec["command"]
         try:
-            done = subprocess.run(
-                argv, shell=bash is None, input=body, capture_output=True,
-                timeout=spec["timeout_s"], cwd=str(cwd) if cwd and cwd.is_dir() else None,
-            )
-        except subprocess.TimeoutExpired:
-            if blocking:
-                return f"hook timed out after {spec['timeout_s']:g}s"
-            continue
+            proc = subprocess.Popen(
+                argv, shell=bash is None, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, cwd=str(cwd) if cwd and cwd.is_dir() else None,
+                **platform_compat.popen_kwargs())
         except OSError as exc:
             if blocking:
                 return f"hook could not run ({exc})"
             continue
-        if blocking and done.returncode != 0:
-            msg = (done.stderr or done.stdout).decode("utf-8", "replace").strip()
-            return msg[:1000] if msg else f"hook exited with status {done.returncode}"
+        try:
+            out, err = proc.communicate(body, timeout=spec["timeout_s"])
+        except subprocess.TimeoutExpired:
+            platform_compat.kill_process_tree(proc)
+            proc.communicate()
+            if blocking:
+                return f"hook timed out after {spec['timeout_s']:g}s"
+            continue
+        if blocking and proc.returncode != 0:
+            msg = (err or out).decode("utf-8", "replace").strip()
+            return msg[:1000] if msg else f"hook exited with status {proc.returncode}"
     return None
 
 

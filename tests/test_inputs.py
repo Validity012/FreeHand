@@ -291,3 +291,13 @@ def test_windows_clipboard_reads_powershell(monkeypatch):
     monkeypatch.setattr(inputs.subprocess, "run", fake_run)
     assert inputs.clipboard_image() == png
     assert "powershell.exe" in seen["args"][0].lower()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows job-object teardown")
+def test_run_shell_kills_descendants_when_bash_exits(tmp_path):
+    import time
+    marker = tmp_path / "late.txt"
+    code, output = inputs.run_shell(f"(sleep 2; echo late > {marker.name}) & echo done", tmp_path)
+    assert code == 0 and "done" in output
+    time.sleep(2.5)
+    assert not marker.exists()

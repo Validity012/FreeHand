@@ -28,3 +28,20 @@ def test_conpty_terminal_runs_and_resizes(tmp_path):
         assert "conpty-ok" in term.read()["output"]
     finally:
         term.close()
+
+
+def test_close_does_not_acknowledge_a_live_terminal():
+    from freehand.terminals import _WindowsTerminal
+
+    term = object.__new__(_WindowsTerminal)
+
+    class Live:
+        def close(self, force=False):
+            pass
+
+        def isalive(self):
+            return True
+
+    term.process = Live()
+    with pytest.raises(ValueError, match="could not be closed"):
+        term.close()

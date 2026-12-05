@@ -38,7 +38,10 @@ def main():
               sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
     # Tests can detect stale raster assets without adding image libraries to the application's dependencies.
-    hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (SOURCE, *OUTPUTS, ICO)}
+    def canonical(name: str) -> bytes:
+        data = (ROOT / name).read_bytes()
+        return data.replace(b"\r\n", b"\n") if name.endswith(".svg") else data
+    hashes = {name: hashlib.sha256(canonical(name)).hexdigest() for name in (SOURCE, *OUTPUTS, ICO)}
     manifest = {"sha256": hashes, "size": 1024, "mac_tile": 824}
     (ROOT / "desktop/build/icons.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print("Rendered", ", ".join((*OUTPUTS, ICO)))

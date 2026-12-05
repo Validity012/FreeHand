@@ -618,20 +618,17 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
 def trash(d: Path) -> Path:
     """Take a session out of every list by moving it to trash/ under Freehand's home (as the web's delete does):
     not deleted, so a mistake can be undone by moving it back. Refused while a turn runs in it elsewhere."""
-    try:
-        import fcntl
-    except ImportError:                       # Windows: no advisory lock, so no refusal
-        fcntl = None
     import shutil
+    from freehand.runtime import platform_compat
+
     lock = d / ".state" / "session.lock"
-    if fcntl is not None and lock.exists():
-        with open(lock, "a+") as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise RuntimeError("the model is working in that session in another Freehand; stop it there "
-                                   "first") from None
-            fcntl.flock(f, fcntl.LOCK_UN)
+    if lock.exists():
+        try:
+            with platform_compat.file_lock(lock, blocking=False):
+                pass
+        except BlockingIOError:
+            raise RuntimeError("the model is working in that session in another Freehand; stop it there "
+                              "first") from None
     target = auth.home() / "trash" / d.name
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():

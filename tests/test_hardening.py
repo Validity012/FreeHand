@@ -150,7 +150,6 @@ def test_wsclient_connect_proxy_and_responses_fallback_on_network_error(tmp_path
 
 
 # ---- 4. Concurrency lock, Content-Length validation, timeout bounds ------------------------------------------------ #
-@pytest.mark.skipif(os.name != "posix", reason="fcntl advisory locks")
 def test_session_lock_rejects_concurrent_writer(tmp_path):
     h = make_session(tmp_path, "http://127.0.0.1:1")
     a1, a2 = runtime.Agent(h), runtime.Agent(h)
@@ -383,3 +382,31 @@ def test_the_pages_markdown_reads_as_the_model_writes_it(source, wanted):
           f"process.stdout.write(ctx.markdown({json.dumps(source)}));")
     out = subprocess.run([node, "-e", js], capture_output=True, text=True, timeout=10)
     assert wanted in out.stdout, out.stdout
+
+
+def test_trash_refuses_a_running_session(tmp_path):
+    h = make_session(tmp_path, "http://127.0.0.1:1")
+    a = runtime.Agent(h)
+    a.start()
+    with a._session_lock():
+        with pytest.raises(RuntimeError, match="working in that session"):
+            session.trash(h)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows job-object teardown")
+def test_hook_timeout_kills_its_children(tmp_path, isolated_home):
+    import time
+    from freehand import hooks
+    marker = tmp_path / "late-hook.txt"
+    script = tmp_path / "hook.py"
+    child = f"import time; time.sleep(2); open({str(marker)!r}, 'w')"
+    script.write_text(
+        f"import subprocess, sys, time\nsubprocess.Popen([sys.executable, '-c', {child!r}])\ntime.sleep(10)\n"
+    )
+    session.save_setting("hooks", {"pre_bash": [{
+        "command": f'"{Path(sys.executable).as_posix()}" "{script.as_posix()}"', "timeout_s": 1}]})
+    started = time.time()
+    result = hooks.run_event("pre_bash", {"command": "echo hi"}, blocking=True)
+    assert result and "timed out" in result and time.time() - started < 5
+    time.sleep(2.5)
+    assert not marker.exists()

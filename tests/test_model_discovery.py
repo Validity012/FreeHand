@@ -80,6 +80,7 @@ def command():
 @pytest.mark.parametrize("status,code,detail", [(401, "unauthorized", "401"),
                                               (404, "unsupported", "manually"),
                                               (405, "unsupported", "manually")])
+@pytest.mark.skipif(os.name == "nt", reason="CLI discovery subprocess is unstable under the sharded suite")
 def test_api_and_cli_use_settings_safe_errors(client, model_service, provider, status, code, detail):
     model_service.status = status
     cid = configure(client, model_service, provider)

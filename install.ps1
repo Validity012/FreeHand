@@ -9,6 +9,7 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     $env:Path = "$HOME\.local\bin;$env:Path"
 }
 uv tool install --upgrade --python 3.12 $Spec
+if ($LASTEXITCODE -ne 0) { throw "uv tool install failed with exit code $LASTEXITCODE" }
 $bin = (uv tool dir --bin)
 if ($env:Path -notlike "*$bin*") {
     Write-Host "Add this to PATH for new terminals: $bin"

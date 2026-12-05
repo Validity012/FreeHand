@@ -331,7 +331,7 @@ def test_editor_argv_and_busy_folder_writes(client, monkeypatch):
     calls = []
     monkeypatch.setattr(workbench, "run", lambda cwd, args, timeout=20: calls.append(args) or "")
     assert post(client, "editor", sid, editor="code", path="a space.py", line=7)[0] == 200
-    expected = [["cmd.exe", "/c", "code", "--goto", str(c.cwd / "a space.py") + ":7"]] if os.name == "nt" \
+    expected = [["cmd.exe", "/d", "/s", "/c", "code", "--goto", str(c.cwd / "a space.py") + ":7"]] if os.name == "nt" \
         else [["code", "--goto", str(c.cwd / "a space.py") + ":7"]]
     assert calls == expected
     assert post(client, "editor", sid, editor="arbitrary-executable")[0] == 400
@@ -392,3 +392,13 @@ def test_compaction_settings_defaults_validation_and_current_session(client):
     finally:
         controller.busy = False
     assert controller.agent.meta["model_calls"] == 0
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows command-shell injection surface")
+def test_editor_refuses_cmd_metacharacters_in_a_filename(client, monkeypatch):
+    sid = create(client)
+    c = client.hub.controller(sid)
+    (c.cwd / "a&b.py").write_text("pass\n")
+    monkeypatch.setattr(workbench, "run", lambda *args, **kwargs: pytest.fail("must not launch through cmd"))
+    status, data = post(client, "editor", sid, editor="code", path="a&b.py", line=1)
+    assert status == 400 and "cannot handle safely" in data["error"]

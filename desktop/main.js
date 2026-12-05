@@ -20,7 +20,7 @@ const recovery = require("./recovery");
 const { createNotices } = require("./notice");
 const INSTALL = process.platform === "win32"
   ? 'powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Validity012/FreeHand/windows-native/install.ps1 | iex"'
-  : "curl -LsSf https://raw.githubusercontent.com/microsoft/FreeHand/main/install.sh | sh";
+  : "curl -LsSf https://raw.githubusercontent.com/Validity012/FreeHand/windows-native/install.sh | sh";
 let win = null;
 let unseenTurns = 0;
 let serviceBin = null, restarting = null, serviceStale = false;

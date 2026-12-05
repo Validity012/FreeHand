@@ -121,3 +121,18 @@ def test_install_ps1_builds_from_the_fork_source(tmp_path):
     logged = log.read_text()
     assert "tool install --upgrade --python 3.12" in logged
     assert str(tmp_path / "checkout") in logged
+
+
+@pytest.mark.skipif(os.name != "nt", reason="PowerShell installer")
+def test_install_ps1_reports_a_failed_uv_install(tmp_path):
+    import subprocess
+    fake = tmp_path / "fake-bin"
+    fake.mkdir()
+    uv = fake / "uv.cmd"
+    uv.write_text('@echo off\r\nif "%1 %2"=="tool install" exit /b 7\r\nexit /b 0\r\n')
+    script = Path(__file__).resolve().parents[1] / "install.ps1"
+    env = {**os.environ, "PATH": f"{fake};{os.environ['PATH']}"}
+    result = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                             "-Spec", str(tmp_path / "checkout")], capture_output=True, text=True, env=env)
+    assert result.returncode != 0
+    assert "failed with exit code 7" in (result.stdout + result.stderr)

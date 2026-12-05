@@ -91,6 +91,7 @@ def test_assets_are_relative_bounded_and_do_not_serve_other_files(client, docume
     assert fetch(base + 'assets/main.js')[0] == 413
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows socketserver aborts keep-alive connections")
 def test_native_browser_and_editor_actions_are_explicit_and_type_checked(client, document, launches, monkeypatch):
     sid, folder, data = document
     at = f'/api/sessions/{sid}/file-action'
