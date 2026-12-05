@@ -245,6 +245,13 @@ def _apply_token_response(acct: dict[str, Any], token: dict[str, Any]) -> None:
 
 
 # ----------------------------------------------------------------------------------------------------------------- #
+class _CallbackServer(ThreadingHTTPServer):
+    # Windows SO_REUSEADDR lets two listeners share one port, so a second sign-in can steal the callback
+    # and the browser lands on a server holding a different state. Binding must be exclusive.
+    allow_reuse_address = False
+    daemon_threads = True
+
+
 class _Callback:
     """Loopback listener for the browser redirect. It is started before the browser opens."""
 
@@ -287,12 +294,11 @@ class _Callback:
                 cb.done.set()
 
         try:
-            self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            self.server = _CallbackServer(("127.0.0.1", port), Handler)
         except OSError:
             if port == 0:
                 raise
-            self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)   # only the port may vary
-        self.server.daemon_threads = True
+            self.server = _CallbackServer(("127.0.0.1", 0), Handler)   # only the port may vary
         self.port = self.server.server_address[1]
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 

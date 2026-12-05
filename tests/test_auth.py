@@ -168,3 +168,15 @@ def test_a_chatgpt_sign_in_is_never_sent_to_another_address_or_over_a_named_key(
     assert not agent_mod.plan_signs({**resp, "auth": "api_key"})
     assert agent_mod.plan_signs({**resp, "auth": "chatgpt", "api_base": "http://127.0.0.1:1/v1"})   # asked for
     assert not agent_mod.plan_signs({"provider": "anthropic", "auth": "auto"})
+
+
+def test_two_pending_sign_in_callbacks_do_not_share_a_port():
+    first = auth._Callback("state-one", 0)
+    try:
+        second = auth._Callback("state-two", first.port)
+        try:
+            assert second.port != first.port
+        finally:
+            second.close()
+    finally:
+        first.close()
