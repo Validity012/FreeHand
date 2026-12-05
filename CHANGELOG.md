@@ -4,7 +4,7 @@ All notable changes to Freehand are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.3] - 2026-12-05
 
 ### Added
 - Native Windows support for the CLI and web interface through Git for Windows' bash, with a PowerShell installer.
