@@ -53,22 +53,50 @@ in Linux under WSL2. Desktop builds target macOS (Apple Silicon and Intel), Linu
 NSIS installer. See [docs/windows.md](docs/windows.md) and
 [desktop/README.md](desktop/README.md) for build details.
 
-On macOS or Linux:
+On macOS, Linux, or Windows (PowerShell), install the fork with [uv](https://docs.astral.sh/uv/) (Python 3.10+):
 
-```bash
-curl -LsSf https://raw.githubusercontent.com/microsoft/FreeHand/main/install.sh | sh
+```powershell
+uv tool install --python 3.12 "git+https://github.com/Validity012/FreeHand@windows-native"
 ```
 
-Or install from [PyPI](https://pypi.org/project/freehand-ai/) (Python 3.10+):
+Or run the platform installer from the fork:
 
-```bash
-pip install freehand-ai
-# or: uv tool install freehand-ai
+```powershell
+# Windows
+.\install.ps1
 ```
 
-The script installs [uv](https://docs.astral.sh/uv/) if it is missing, then Freehand with its own Python 3.12. If you
-already have uv, the same thing is `uv tool install --python 3.12 git+https://github.com/microsoft/FreeHand`.
-`freehand update` upgrades the uv tool installation. To work on Freehand itself, see [Development](#development).
+```bash
+# macOS / Linux
+FREEHAND_INSTALL_SPEC="git+https://github.com/Validity012/FreeHand@windows-native" \
+  sh -c "$(curl -LsSf https://raw.githubusercontent.com/Validity012/FreeHand/windows-native/install.sh)"
+```
+
+The installers put [uv](https://docs.astral.sh/uv/) in place when it is missing, then install Freehand with its own
+Python 3.12. `freehand update` upgrades the uv tool installation. To work on Freehand itself, see
+[Development](#development).
+
+### How the Windows port works
+
+Freehand runs natively on Windows 10 22H2 and Windows 11 x64; WSL is not required. The moving parts:
+
+- **Shell.** `src/freehand/runtime/platform_compat.py` resolves Git for Windows' `bash.exe`. It rejects the
+  `%LOCALAPPDATA%\Microsoft\WindowsApps\bash.exe` WSL launcher, searches the normal Git install locations, and honors
+  `FREEHAND_BASH`. `freehand doctor` prints the resolved path.
+- **Processes.** The model's bash tool, `!command` and hooks run with a new process group. Timeouts and cancels use
+  `taskkill /F /T` on Windows and `killpg` on POSIX. Windows Job Objects close with the command, so background
+  descendants cannot outlive the shell.
+- **Files and locks.** Session writer/busy checks and trash use an `msvcrt` byte-range lock on Windows and `fcntl`
+  elsewhere. Prompts and command output normalize CRLF, save-as accepts drive-letter paths, and Git file completion
+  reads UTF-8.
+- **Terminals.** Integrated web/desktop terminals use ConPTY through the Windows-only `pywinpty` dependency. The
+  default shell is `pwsh.exe`, then `powershell.exe`, then `cmd.exe`.
+- **Desktop.** Electron finds the bundled `resources/freehand/freehand.exe`, and the NSIS installer is built from a
+  PyInstaller CLI bundle. Desktop updates use the fork's release feed.
+- **Tests.** The core suite runs on Windows CI in two deterministic shards. Tests that need a POSIX console, signals,
+  `fcntl` locks, symlinks, Unix sockets or `/bin/sh` skip with an explicit reason.
+
+The full setup and limitations are in [docs/windows.md](docs/windows.md).
 
 ## Quick start
 
@@ -97,25 +125,31 @@ Every command, key, slash command and setting is in [docs/usage.md](docs/usage.m
 The desktop app is optional. It puts files, changes, Git and a terminal next to the conversation, and shares its
 sessions and settings with the terminal, so a session started in one continues in the other.
 
-Unsigned preview installers (macOS Apple Silicon `.dmg`/`.zip` and Linux `.AppImage`, `.deb` and `.rpm`) are
-available on [GitHub Releases](https://github.com/microsoft/FreeHand/releases). Because signed and notarized macOS
-builds are not published yet, drag **Freehand.app** into **Applications** and clear the quarantine attribute once
-before opening:
+The Windows x64 installer is
+[Freehand-0.1.3.exe](https://github.com/Validity012/FreeHand/releases/download/v0.1.3/Freehand-0.1.3.exe)
+from the fork's preview release. It is unsigned, so Windows SmartScreen may warn. macOS Apple Silicon `.dmg`/`.zip`
+and Linux `.AppImage`, `.deb` and `.rpm` preview installers remain on the upstream
+[GitHub Releases](https://github.com/microsoft/FreeHand/releases). Because signed and notarized macOS builds are
+not published yet, drag **Freehand.app** into **Applications** and clear the quarantine attribute once before
+opening:
 
 ```bash
 xattr -cr /Applications/Freehand.app
 ```
 
-Or build it from source (Node 22.12 or later, and `freehand` from [Install](#install)):
+Build the desktop app from this fork (Node 22.12 or later, and `freehand` from [Install](#install)):
 
 ```bash
-git clone https://github.com/microsoft/FreeHand.git && cd FreeHand/desktop
+git clone https://github.com/Validity012/FreeHand.git && cd FreeHand/desktop
 npm install
-npm run app        # builds desktop/dist/mac-arm64/Freehand.app; `npm start` runs it without building
+npm run app        # unpacked app; npm run dist builds the platform installers
 ```
 
+On Windows, `npm run bundle:cli` writes `desktop/runtime/freehand/freehand.exe`, and
+`npm run dist` (or `npx electron-builder --publish never`) writes `desktop/dist/Freehand-<version>.exe`.
+
 Sign in from the app, or with `freehand login`. More in [desktop/README.md](desktop/README.md),
-[docs/web-ui.md](docs/web-ui.md) and [docs/workbench.md](docs/workbench.md).
+[docs/windows.md](docs/windows.md), [docs/web-ui.md](docs/web-ui.md) and [docs/workbench.md](docs/workbench.md).
 
 ## The idea
 
