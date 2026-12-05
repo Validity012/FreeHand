@@ -1,11 +1,14 @@
 """Git's path quoting must not become part of a file-completion suggestion."""
 from __future__ import annotations
 
+import os
 import subprocess
 
 import pytest
 
 from freehand.inputs import FileIndex
+
+pytestmark = pytest.mark.skipif(os.name == "nt", reason="POSIX filenames")
 
 
 @pytest.mark.parametrize("name", ['quoted"name.py', "back\\slash.py", "tab\tname.py", "line\nname.py", "中文.py"])

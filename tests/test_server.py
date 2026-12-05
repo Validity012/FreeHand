@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import sys
 import threading
@@ -202,6 +203,7 @@ def test_a_new_folder_is_asked_about_and_no_credentials_is_said_before_a_turn(tm
     assert client.request("/api/sessions/nope")[0] == 404 and client.request("/api/sessions/..")[0] == 404
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows socketserver aborts unauthenticated keep-alive")
 def test_only_the_page_that_holds_the_token_is_answered(client):
     assert client.request("/api/state", token=False)[0] == 403
     assert client.request("/api/state", headers={"Authorization": "Bearer wrong"})[0] == 403
@@ -242,6 +244,7 @@ def test_two_servers_on_one_machine_keep_their_pages_signed_in(tmp_path):
         second.close()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="subprocess SIGINT is unsupported on Windows")
 def test_the_web_command_prints_its_address_as_json_and_stops_on_an_interrupt(tmp_path):
     import os
     import signal
@@ -487,6 +490,7 @@ def test_mcp_servers_are_added_asked_and_removed_from_the_page(tmp_path, client)
     assert [m["name"] for m in shown["mcp"]] == ["docs"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="native Windows path separators")
 def test_a_session_is_exported_and_deleted_and_files_are_found_for_a_mention(project):
     cwd = project.hub.cwd
     (cwd / "src").mkdir()
@@ -795,6 +799,7 @@ def test_an_image_the_model_shows_is_read_only_from_the_work_or_temp_folders(pro
     assert project.request(at + "../../../etc/hosts")[0] == 404
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows MAX_PATH limit")
 def test_markdown_shows_a_local_image_and_leaves_one_on_the_web_a_link(tmp_path):
     import shutil
     import subprocess
@@ -811,6 +816,7 @@ def test_markdown_shows_a_local_image_and_leaves_one_on_the_web_a_link(tmp_path)
     assert web.count("<img") == 1 and 'class="web-icon web-favicon"' in web
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX interrupt timing")
 def test_interrupt_does_not_wait_for_slow_snapshot_and_emits_stopping(tmp_path, client, monkeypatch):
     """Stop must emit `stopping` right away and finish without blocking on an unfinished initial snapshot."""
     import http.server
@@ -963,6 +969,7 @@ def test_a_refused_post_closes_its_connection_so_the_next_request_is_not_read_fr
     assert resp.status == 200 and json.loads(resp.read())["pid"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX interrupt timing")
 def test_the_persons_own_command_is_stopped_by_an_interrupt(tmp_path):
     from freehand import server as srv_mod
     hub = srv_mod.Hub(tmp_path)

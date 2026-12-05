@@ -3,6 +3,12 @@ that say why and how long, a resumed session that reads as it did live, and the 
 agents have (/fork, vim keys, search, /resume across folders, commands of your own)."""
 from __future__ import annotations
 
+import os
+
+import pytest
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="interactive UI needs a POSIX console")
+
 import io
 import json
 import os

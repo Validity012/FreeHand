@@ -36,6 +36,7 @@ def test_local_link_type_icons_are_escaped_local_svg(name, kind, icon):
     assert 'src=' not in html
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlinks require privileges on Windows")
 def test_preview_is_readonly_capped_authenticated_and_root_restricted(client):
     sid = client.request("/api/sessions", {})[1]["id"]
     prefix = f"/api/sessions/{sid}/file-preview?path="

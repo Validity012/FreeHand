@@ -2,11 +2,14 @@
 midway, images sent again, slash commands that are messages, pins and archives, a long sidebar."""
 from __future__ import annotations
 
+import os
 import base64
 import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
 
 from fakes import FakeResponses, say, send_sse, stream_events
 from repl_driver import wait_until
@@ -25,6 +28,7 @@ def _client(tmp_path, url):
     return c
 
 
+@pytest.mark.skipif(os.name == "nt", reason="needs the fcntl cross-process session lock")
 def test_a_turn_another_process_runs_is_followed_and_a_message_sent_meanwhile_is_refused(tmp_path, isolated_home):
     def slow(body):
         time.sleep(1.5)
@@ -98,6 +102,7 @@ class Stalls:
         self.httpd.server_close()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="needs the fcntl cross-process session lock")
 def test_a_reply_stopped_midway_is_kept_for_the_model_and_the_history(tmp_path, isolated_home):
     srv = Stalls()
     client = _client(tmp_path, srv.url)

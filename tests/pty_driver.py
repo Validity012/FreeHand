@@ -2,16 +2,20 @@
 hands the UI a console and so never reaches that mode; what a terminal is left in afterwards only shows here."""
 from __future__ import annotations
 
-import fcntl
 import os
 import re
 import struct
 import subprocess
 import sys
-import termios
 import threading
 import time
 from pathlib import Path
+
+try:
+    import fcntl
+    import termios
+except ImportError:                      # Windows: the modules that import this skip themselves
+    fcntl = termios = None
 
 
 class Pty:

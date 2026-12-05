@@ -95,6 +95,7 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.10", "3.12"]
+        shard: [1, 2]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -107,12 +108,18 @@ jobs:
         working-directory: desktop
       - name: Use the runner's Git Bash
         run: echo "FREEHAND_BASH=$env:ProgramFiles\Git\bin\bash.exe" >> $env:GITHUB_ENV
-      - run: >-
-          uv run --no-sync pytest -q
-          tests/test_platform_compat.py tests/test_windows_cli.py
-          tests/test_runtime.py tests/test_windows_smoke.py
-          tests/test_inputs.py tests/test_hardening.py
-          tests/test_windows_terminal.py tests/test_windows_workbench.py --maxfail=20
+      - name: Core tests (shard ${{ matrix.shard }}/2)
+        run: >-
+          uv run --no-sync pytest -q --suite=core --shard=${{ matrix.shard }}/2 -rs
+          --durations=20 --junitxml=test-results/core-windows-${{ matrix.shard }}.xml
+          -o faulthandler_timeout=120
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: core-windows-${{ matrix.python }}-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Install from the fork
         run: .\install.ps1 -Spec .
       - run: $env:Path = "$HOME\.local\bin;$env:Path"; freehand --version

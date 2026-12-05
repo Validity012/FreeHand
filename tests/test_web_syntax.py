@@ -1,6 +1,7 @@
 """Offline language-specific highlighting; tokens may add colour but never change copied code."""
 from __future__ import annotations
 
+import os
 import html
 import json
 import re
@@ -83,6 +84,7 @@ def test_unknown_or_plain_languages_are_not_guessed(language):
         '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;')
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows command-line length limit")
 def test_large_blocks_are_plain_and_unfinished_strings_are_safe():
     assert 'class="t-' not in highlight("x " * 31000, "python")
     out = highlight('const x = "<img onerror=alert(1)>', "js")

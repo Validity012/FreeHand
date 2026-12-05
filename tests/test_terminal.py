@@ -2,6 +2,7 @@
 area at narrow widths, signing in from inside a session, and /mcp, /diff, /copy, /help and /status."""
 from __future__ import annotations
 
+import os
 import io
 import json
 import stat
@@ -356,6 +357,7 @@ def test_a_secret_is_typed_unseen_and_a_wait_can_be_given_up():
 
 
 # ---- signing in from inside a session ---------------------------------------------------------------------------- #
+@pytest.mark.skipif(os.name == "nt", reason="interactive prompt needs a POSIX console")
 def test_a_first_start_without_credentials_offers_the_ways_to_sign_in_and_takes_a_key_unseen(
         tmp_path, isolated_home, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
@@ -369,7 +371,8 @@ def test_a_first_start_without_credentials_offers_the_ways_to_sign_in_and_takes_
     drv.send("sk-ant-never-shown\r")
     drv.back()
     assert providers.api_key("ANTHROPIC_API_KEY") == "sk-ant-never-shown"
-    assert stat.S_IMODE((isolated_home / "auth.json").stat().st_mode) == 0o600
+    if os.name == "posix":
+        assert stat.S_IMODE((isolated_home / "auth.json").stat().st_mode) == 0o600
     assert "Anthropic API key saved in" in drv.out and "New sessions use Anthropic" in drv.out
     cfg = drv.app.agent.cfg                                       # the session that had no key gave way to one that has
     assert cfg["provider"] == "anthropic" and session.credentials_problem(cfg) is None
@@ -382,6 +385,7 @@ def test_a_first_start_without_credentials_offers_the_ways_to_sign_in_and_takes_
     assert "sk-ant-never-shown" not in drv.out
 
 
+@pytest.mark.skipif(os.name == "nt", reason="interactive prompt needs a POSIX console")
 def test_a_first_start_can_pick_a_service_like_deepseek_and_the_session_uses_it(tmp_path, isolated_home, monkeypatch):
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     work = tmp_path / "work"
@@ -402,6 +406,7 @@ def test_a_first_start_can_pick_a_service_like_deepseek_and_the_session_uses_it(
     drv.quit()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="interactive prompt needs a POSIX console")
 def test_the_chatgpt_link_stands_alone_on_its_lines_and_ssh_says_how_to_come_back(tmp_path, monkeypatch):
     # Copied off the screen, a link with the thread's indent in every wrapped line does not open.
     url = "https://auth.example/authorize?" + "&".join(f"p{i}=value{i}" for i in range(30))
@@ -427,6 +432,7 @@ def test_the_chatgpt_link_stands_alone_on_its_lines_and_ssh_says_how_to_come_bac
     drv.quit()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="interactive prompt needs a POSIX console")
 def test_login_lists_the_ways_and_esc_leaves_everything_as_it_was(tmp_path, isolated_home, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     drv = Session(session.create(tmp_path, interactive=True), tmp_path)
@@ -452,6 +458,7 @@ def test_login_lists_the_ways_and_esc_leaves_everything_as_it_was(tmp_path, isol
     drv.quit()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="interactive prompt needs a POSIX console")
 def test_a_second_key_asks_before_it_changes_the_provider_of_new_sessions(tmp_path, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     auth.Store().set_api_key("OPENAI_API_KEY", "sk-openai")
@@ -470,6 +477,7 @@ def test_a_second_key_asks_before_it_changes_the_provider_of_new_sessions(tmp_pa
     drv.quit()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="interactive prompt needs a POSIX console")
 def test_logout_removes_the_one_credential_or_asks_which(tmp_path, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     store = auth.Store()
@@ -536,6 +544,7 @@ def test_status_names_the_credentials_and_counts_mcp_servers_and_skills(tmp_path
     assert "sk-ant-saved" not in out and "sk-from-the-environment" not in out
 
 
+@pytest.mark.skipif(os.name == "nt", reason="interactive prompt needs a POSIX console")
 def test_mcp_lists_the_servers_and_the_tools_of_the_one_picked(tmp_path, monkeypatch):
     script = tmp_path / "fake_mcp.py"
     script.write_text(STDIO_SERVER)

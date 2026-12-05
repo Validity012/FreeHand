@@ -45,7 +45,8 @@ def test_shared_checks_cover_supported_platforms_browser_runtime_install_and_dep
     assert "pytest -q --suite=core" in tests
     windows = job(source, "windows")
     assert "runs-on: windows-latest" in windows
-    assert "tests/test_platform_compat.py" in windows
+    assert "--suite=core --shard=${{ matrix.shard }}/2" in windows
+    assert "shard: [1, 2]" in windows
     quality = job(source, "quality")
     for command in ("pyflakes src tests .github/scripts", "node --check", "uv build", "actionlint"):
         assert command in quality
@@ -93,7 +94,7 @@ def test_desktop_build_node_requirement_matches_the_toolchain_and_docs():
         assert "Windows" in source and "Git for Windows" in source
     desktop = (ROOT / "desktop/README.md").read_text()
     assert "Node 22.12" in desktop
-    assert "coming soon" in desktop and "Linux" in desktop
+    assert "Windows" in desktop and "unsigned" in desktop and "Linux" in desktop
 
 
 def test_workflows_declare_least_privilege_permissions_and_pin_third_party_actions():
@@ -152,8 +153,11 @@ def test_packaging_uses_validated_sources_and_smoke_tests_the_native_bundle_inst
     assert "pytest" not in package and "pyflakes" not in package
     for command in ("npm audit", "npm run test:build-deps", "npm run bundle:cli", "npx electron-builder"):
         assert command in package
-    bundle = (ROOT / "desktop" / "scripts" / "bundle-cli.sh").read_text()
-    assert 'FREEHAND_HOME="$(mktemp -d)" desktop/runtime/freehand/freehand --version' in bundle
+    assert "windows-2022" in package
+    assert "desktop/dist/*.exe" in package
+    assert "freehand-0.2.0.exe" not in package
+    bundle = (ROOT / "desktop" / "scripts" / "bundle-cli.js").read_text()
+    assert 'freehand.exe' in bundle and '--version' in bundle
 
 
 def test_desktop_publishing_joins_all_platforms_and_never_lets_builders_upload():
@@ -199,7 +203,7 @@ def test_linux_desktop_release_builds_and_collects_rpm_alongside_existing_format
     source = (WORKFLOWS / "desktop-release.yml").read_text()
     packaging = job(source, "package")
     # The native Ubuntu runner is x64; the bundled CLI and Electron must have the same architecture.
-    assert "os: [macos-15, macos-15-intel, ubuntu-24.04]" in packaging
+    assert "os: [macos-15, macos-15-intel, ubuntu-24.04, windows-2022]" in packaging
     linux_deps = re.search(
         r"(?ms)^      - name: Install Linux packaging tools\n(.*?)(?=^      - )", packaging,
     )

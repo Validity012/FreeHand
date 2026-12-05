@@ -3,6 +3,7 @@ for the model to go idle between steps."""
 from __future__ import annotations
 
 import io
+import os
 import threading
 import time
 
@@ -24,6 +25,9 @@ def wait_until(cond, timeout=20.0, what="condition"):
 
 class Driver:
     def __init__(self, session_dir, cwd, width=120):
+        if os.name == "nt":
+            import pytest
+            pytest.skip("the interactive UI driver needs a POSIX console")
         self._pipe = create_pipe_input()
         self.inp = self._pipe.__enter__()
         self.buf = io.StringIO()

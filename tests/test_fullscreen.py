@@ -1,6 +1,7 @@
 """The interactive session as a person runs it: its own process on a full screen in a pseudo-terminal."""
 from __future__ import annotations
 
+import os
 import re
 
 import pytest
@@ -8,6 +9,8 @@ import pytest
 from fakes import FakeResponses, say
 from freehand import session
 from pty_driver import Pty, environment
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="drives a POSIX PTY")
 
 
 @pytest.fixture

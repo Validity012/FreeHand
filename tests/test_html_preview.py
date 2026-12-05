@@ -1,6 +1,7 @@
 """HTML resources never share the application origin or gain the application's authority."""
 from __future__ import annotations
 
+import os
 import subprocess
 from types import SimpleNamespace
 from urllib.error import HTTPError
@@ -61,6 +62,7 @@ def test_html_gets_an_isolated_origin_but_source_and_download_stay_data(client, 
     assert fetch(url, headers={'Host': 'foreign.example'})[0] == 403
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlinks require privileges on Windows")
 def test_assets_are_relative_bounded_and_do_not_serve_other_files(client, document, monkeypatch):
     sid, folder, data = document
     base = data['preview_url'].rsplit('/', 1)[0] + '/'

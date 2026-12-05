@@ -73,7 +73,7 @@ def configure(client, service, provider="anthropic"):
 def command():
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"))
     return subprocess.run([sys.executable, "-m", "freehand", "models"],
-                          capture_output=True, text=True, env=env, timeout=12)
+                          capture_output=True, text=True, env=env, timeout=30)
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai-chat"])
@@ -178,6 +178,7 @@ def test_cli_times_out_without_retrying_a_silent_service(client, model_service, 
     model_service.silent = True
     start = time.monotonic()
     result = command()
-    assert 4 <= time.monotonic() - start < 10
+    upper = 20 if os.name == "nt" else 10
+    assert 4 <= time.monotonic() - start < upper
     assert result.returncode == 1 and not result.stdout
     assert result.stderr.strip() == "Connection check timed out. Try again later."

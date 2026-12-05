@@ -1,6 +1,7 @@
 """Reply links use the session's cwd and open only after a click. Native launchers are always mocked."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from html import escape
 import subprocess
@@ -222,6 +223,7 @@ def test_files_resolve_against_current_workdir_and_survive_reload(client, tmp_pa
     assert client.raw(f"/api/sessions/{sid}/download?path=" + quote(name))[1] == b"different file"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlinks and executable handlers differ on Windows")
 def test_invalid_missing_outside_and_symlink_paths_are_refused(client, launches):
     sid = client.request("/api/sessions", {})[1]["id"]
     cwd = client.hub.cwd
@@ -257,6 +259,7 @@ def test_native_actions_are_authenticated_post_only_and_use_argv(client, launche
     assert len(launches) == 3
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlinks and executable handlers differ on Windows")
 def test_programs_cannot_be_opened_and_html_downloads_cannot_execute(client, launches, monkeypatch):
     sid = client.request("/api/sessions", {})[1]["id"]
     at = f"/api/sessions/{sid}"

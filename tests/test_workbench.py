@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -58,13 +59,15 @@ def test_state_survives_server_ports_and_merges_separate_drafts(client, tmp_path
         assert other.request("/api/workbench/state", token=False)[0] == 403
         assert other.request("/api/workbench/state", {"changes": {}}, headers={"Origin": "https://bad.test"})[0] == 403
         assert post(other, "state", changes={"not-a-preference": "x"})[0] == 400
-        assert (auth.home() / "workbench.sqlite3").stat().st_mode & 0o777 == 0o600
+        if os.name == "posix":
+            assert (auth.home() / "workbench.sqlite3").stat().st_mode & 0o777 == 0o600
     finally:
         other.close()
     assert post(client, "state", changes={"freehand.drafts": {"a": None}})[0] == 200
     assert json.loads(get(client, "state")[1]["freehand.drafts"]) == {"b": "second"}
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlinks require privileges on Windows")
 def test_explorer_independent_of_replies_and_symlink_boundaries(client, tmp_path):
     sid = create(client, True)
     cwd = client.hub.controller(sid).cwd
@@ -187,6 +190,7 @@ def test_git_operations_and_isolated_worktree(client):
     assert not path.exists()
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX PTY terminals")
 def test_terminal_interaction_interrupt_and_owner_isolation(client):
     sid, other = create(client), create(client, True)
     status, terminal = post(client, "terminal", sid, action="start")
@@ -327,7 +331,9 @@ def test_editor_argv_and_busy_folder_writes(client, monkeypatch):
     calls = []
     monkeypatch.setattr(workbench, "run", lambda cwd, args, timeout=20: calls.append(args) or "")
     assert post(client, "editor", sid, editor="code", path="a space.py", line=7)[0] == 200
-    assert calls == [["code", "--goto", str(c.cwd / "a space.py") + ":7"]]
+    expected = [["cmd.exe", "/c", "code", "--goto", str(c.cwd / "a space.py") + ":7"]] if os.name == "nt" \
+        else [["code", "--goto", str(c.cwd / "a space.py") + ":7"]]
+    assert calls == expected
     assert post(client, "editor", sid, editor="arbitrary-executable")[0] == 400
     c.busy = True
     try:
@@ -348,6 +354,7 @@ def test_app_inbox_keeps_outcomes_and_usage_is_local(client):
     assert get(client, "usage")[1]["items"][0]["id"] == sid
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX PTY terminals")
 def test_active_terminal_keeps_its_session_and_workspace(client, tmp_path):
     sid = create(client, True)
     t = post(client, "terminal", sid, action="start")[1]["id"]

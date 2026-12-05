@@ -1,6 +1,8 @@
 import argparse
 import hashlib
 import os
+import shutil
+import sys
 import warnings
 
 import pytest
@@ -78,15 +80,31 @@ def pytest_runtest_makereport(item, call):
                 warnings.warn(f"Could not capture UI failure artifacts: {type(error).__name__}")
 
 
+@pytest.fixture(scope="session", autouse=True)
+def python3_shim(tmp_path_factory):
+    """Let shell snippets that say python3 run the same interpreter on Windows."""
+    if os.name != "nt":
+        yield
+        return
+    shim = tmp_path_factory.mktemp("python3-shim")
+    shutil.copy2(sys.executable, shim / "python3.exe")
+    previous = os.environ["PATH"]
+    os.environ["PATH"] = f"{shim}{os.pathsep}{previous}"
+    yield
+    os.environ["PATH"] = previous
+
+
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path, monkeypatch):
     """Never read or write the real ~/.freehand (a real sign-in must not reach the fake servers)."""
     home = tmp_path / "freehand-home"
     monkeypatch.setenv("FREEHAND_HOME", str(home))
     monkeypatch.delenv("FREEHAND_AUTH_BASE", raising=False)
-    for key in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "FREEHAND_COPILOT_PYTHON"):
+    for key in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "FREEHAND_COPILOT_PYTHON",
+                "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY",
+                "DEEPSEEK_API_KEY", "MOONSHOT_API_KEY", "DASHSCOPE_API_KEY", "ZAI_API_KEY", "ZHIPU_API_KEY",
+                "MINIMAX_API_KEY", "XAI_API_KEY", "GROQ_API_KEY", "MISTRAL_API_KEY"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)      # tests talk to fake servers only
     # naming a session takes a model call of its own, which scripted fake servers do not expect; tests of it turn it on
     monkeypatch.setattr("freehand.session.auto_titles", lambda: False)
     # nor a model list fetched ahead of a picker (the tests of it turn it on); each test starts with none kept

@@ -48,7 +48,7 @@ def available(cwd: Path, project: bool = True, taken: Any = ()) -> list[dict[str
         name = skill["name"].lower()
         if NAME.fullmatch(name):
             found[name] = {"name": name, "description": skill["description"][:200] or "a skill",
-                           "kind": "skill", "path": skill["path"]}
+                           "kind": "skill", "path": Path(skill["path"]).as_posix()}
     for root in command_dirs(cwd, project):
         for f in sorted(root.glob("*.md")) if root.is_dir() else []:
             name = f.stem.lower()
@@ -60,7 +60,7 @@ def available(cwd: Path, project: bool = True, taken: Any = ()) -> list[dict[str
                 continue
             about = session.front_matter(text).get("description") or _first_line(text)
             found[name] = {"name": name, "description": " ".join(about.split())[:200], "kind": "file",
-                           "path": str(f)}
+                           "path": f.as_posix()}
     gone = {str(t).lstrip("/") for t in taken}
     return sorted((c for c in found.values() if c["name"] not in gone), key=lambda c: c["name"])
 

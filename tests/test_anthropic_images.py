@@ -144,7 +144,7 @@ def test_strict_gateway_accepts_path_images_without_rewriting_transcript(
     path = tmp_path / "image.png"
     if readable:
         path.write_bytes(PNG)
-    additions = messages({"type": "image", "path": str(path)}, nested)
+    additions = messages({"type": "image", "path": path.as_posix()}, nested)
     edit = "\n".join([
         "python3 - <<'PY'", "import json, os", "from pathlib import Path",
         "p = Path(os.environ['FREEHAND_SESSION']) / 'transcript.json'", "t = json.loads(p.read_text())",
@@ -178,7 +178,7 @@ def test_strict_gateway_accepts_path_images_without_rewriting_transcript(
     else:
         assert not any(b["type"] == "image" for b in sent)
         assert any("does not exist" in b.get("text", "") for b in sent)
-    assert {"type": "image", "path": str(path)} in list(blocks(transcript(h)))
+    assert {"type": "image", "path": path.as_posix()} in list(blocks(transcript(h)))
 
 
 @pytest.mark.parametrize("status", [400, 422])

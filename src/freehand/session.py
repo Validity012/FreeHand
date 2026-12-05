@@ -618,10 +618,13 @@ def fork(d: Path, items: list[dict[str, Any]] | None = None, messages: list[dict
 def trash(d: Path) -> Path:
     """Take a session out of every list by moving it to trash/ under Freehand's home (as the web's delete does):
     not deleted, so a mistake can be undone by moving it back. Refused while a turn runs in it elsewhere."""
-    import fcntl
+    try:
+        import fcntl
+    except ImportError:                       # Windows: no advisory lock, so no refusal
+        fcntl = None
     import shutil
     lock = d / ".state" / "session.lock"
-    if lock.exists():
+    if fcntl is not None and lock.exists():
         with open(lock, "a+") as f:
             try:
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)

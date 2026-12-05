@@ -4,11 +4,11 @@ from __future__ import annotations
 import io
 import os
 import re
-import termios
 import threading
 from types import SimpleNamespace
 
 import pytest
+
 from prompt_toolkit.document import Document
 from prompt_toolkit.input import create_pipe_input
 from prompt_toolkit.input.vt100_parser import Vt100Parser
@@ -19,11 +19,18 @@ from prompt_toolkit.selection import SelectionState
 from rich.console import Console
 from rich.text import Text
 
+try:
+    import termios
+except ImportError:
+    termios = None
+
 from fakes import FakeResponses, say
 from freehand import session, style, tui, ui
 from freehand.terminal_theme import ColorParser, TerminalTheme
 from pty_driver import Pty, environment
 from repl_driver import Driver, wait_until
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="drives a POSIX PTY")
 
 
 @pytest.mark.parametrize("reply,expected", [

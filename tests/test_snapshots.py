@@ -1,6 +1,8 @@
 """Per-turn snapshots and /undo."""
 from __future__ import annotations
 
+import pytest
+import os
 import re
 
 import subprocess
@@ -176,6 +178,7 @@ def objects_in(git_dir: Path) -> int:
     return sum(1 for p in (git_dir / "objects").rglob("*") if p.is_file() and len(p.parent.name) == 2)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Git alternates object accounting differs on Windows")
 def test_sessions_in_one_folder_share_one_store_and_a_repository_lends_its_objects(tmp_path):
     work = tmp_path / "repo"
     work.mkdir()

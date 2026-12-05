@@ -1,9 +1,16 @@
 """An unsuccessful PTY setup must not consume a pair of file descriptors."""
 from __future__ import annotations
 
-import fcntl
+import os
 
 import pytest
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX PTY descriptors")
 
 from freehand import terminals
 

@@ -262,6 +262,7 @@ def chrome_bundle(tmp_path, name='arm64'):
     return binary
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlink privileges")
 def test_prepare_chrome_restores_app_bundle_and_preserves_resources_and_source(tmp_path):
     binary = chrome_bundle(tmp_path)
     prepared = ci.prepare_chrome(binary, 'macOS', tmp_path / 'runner')
@@ -273,6 +274,7 @@ def test_prepare_chrome_restores_app_bundle_and_preserves_resources_and_source(t
 
 
 @pytest.mark.parametrize('platform,bundle', [('Linux', 'chrome-linux'), ('macOS', 'Chrome.app')])
+@pytest.mark.skipif(os.name == "nt", reason="symlink privileges")
 def test_prepare_chrome_leaves_native_paths_unchanged(tmp_path, platform, bundle):
     binary = chrome_bundle(tmp_path, bundle)
     temporary = tmp_path / 'runner'
@@ -289,6 +291,7 @@ def test_prepare_chrome_rejects_missing_or_malformed_macos_bundles(tmp_path):
         ci.prepare_chrome(executable, 'macOS', tmp_path / 'runner')
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symlink privileges")
 def test_chrome_entrypoint_exports_prepared_path_before_browser_health_check(tmp_path, monkeypatch):
     binary = chrome_bundle(tmp_path)
     output = tmp_path / 'env'

@@ -75,9 +75,10 @@ def test_pre_and_post_bash_hooks_block_and_record(tmp_path):
     post_script.write_text(
         f"import json, sys\nopen({str(log_file)!r}, 'a').write(sys.stdin.read())\n"
     )
+    exe, pre_arg, post_arg = (Path(sys.executable).as_posix(), pre_script.as_posix(), post_script.as_posix())
     session.save_setting("hooks", {
-        "pre_bash": [f"{sys.executable} {pre_script}"],
-        "post_bash": [f"{sys.executable} {post_script}"],
+        "pre_bash": [f'"{exe}" "{pre_arg}"'],
+        "post_bash": [f'"{exe}" "{post_arg}"'],
     })
     srv = FakeResponses([
         [call("bash", 1, command="echo forbidden")],
@@ -149,6 +150,7 @@ def test_wsclient_connect_proxy_and_responses_fallback_on_network_error(tmp_path
 
 
 # ---- 4. Concurrency lock, Content-Length validation, timeout bounds ------------------------------------------------ #
+@pytest.mark.skipif(os.name != "posix", reason="fcntl advisory locks")
 def test_session_lock_rejects_concurrent_writer(tmp_path):
     h = make_session(tmp_path, "http://127.0.0.1:1")
     a1, a2 = runtime.Agent(h), runtime.Agent(h)
@@ -317,7 +319,8 @@ def test_mcp_sanitizes_mime_extension_and_persistent_daemon_keeps_state(tmp_path
     try:
         assert cli.main(["mcp", "call", "counter", "inc"]) == 0 and capsys.readouterr().out.strip() == "n=1"
         assert cli.main(["mcp", "call", "counter", "inc"]) == 0 and capsys.readouterr().out.strip() == "n=2"
-        assert stat.S_IMODE(sock.stat().st_mode) == 0o600
+        if os.name == "posix":
+            assert stat.S_IMODE(sock.stat().st_mode) == 0o600
     finally:
         if sock.exists():
             try:
