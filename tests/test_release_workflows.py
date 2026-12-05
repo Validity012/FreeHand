@@ -43,6 +43,9 @@ def test_shared_checks_cover_supported_platforms_browser_runtime_install_and_dep
     assert "os: [ubuntu-latest, macos-latest]" in tests
     assert 'python: ["3.10", "3.14"]' in tests
     assert "pytest -q --suite=core" in tests
+    windows = job(source, "windows")
+    assert "runs-on: windows-latest" in windows
+    assert "tests/test_platform_compat.py" in windows
     quality = job(source, "quality")
     for command in ("pyflakes src tests .github/scripts", "node --check", "uv build", "actionlint"):
         assert command in quality
@@ -84,10 +87,13 @@ def test_desktop_build_node_requirement_matches_the_toolchain_and_docs():
         source = (WORKFLOWS / workflow).read_text()
         assert re.search(r"node-version: [\"']22[\"']", source)
         assert not re.search(r"node-version: [\"']20[\"']", source)
-    for name in ("README.md", "README.zh-CN.md", "desktop/README.md"):
+    for name in ("README.md", "README.zh-CN.md"):
         source = (ROOT / name).read_text()
         assert "Node 22.12" in source
-        assert "coming soon" in source and "Linux" in source
+        assert "Windows" in source and "Git for Windows" in source
+    desktop = (ROOT / "desktop/README.md").read_text()
+    assert "Node 22.12" in desktop
+    assert "coming soon" in desktop and "Linux" in desktop
 
 
 def test_workflows_declare_least_privilege_permissions_and_pin_third_party_actions():

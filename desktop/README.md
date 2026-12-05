@@ -30,9 +30,9 @@ These actions use the shared local server API, so they also work in `freehand we
 Desktop builds target **macOS (Apple Silicon and Intel)** and **Linux x64**. The release workflow builds on native
 macOS runners and Ubuntu 24.04; Linux packaging produces AppImage, deb and x86_64 RPM files.
 RPM packages are intended for Fedora users; the build matrix does not test every Linux distribution.
-Linux ARM64 desktop builds are not covered by the release matrix. **Native Windows: coming soon.**
-The CLI and web interface support macOS and Linux, including Linux under WSL2; WSL2 desktop GUI builds are not a
-release target. The published 0.1.1 macOS previews are ad-hoc signed, not Developer ID signed/notarized;
+Linux ARM64 desktop builds are not covered by the release matrix. **Native Windows desktop: coming soon.**
+The CLI and web interface support macOS, Linux (including WSL2), and Windows 10/11 x64 through Git for Windows;
+WSL2 desktop GUI builds are not a release target. The published 0.1.1 macOS previews are ad-hoc signed, not Developer ID signed/notarized;
 install them manually. See the update and release requirements below.
 
 ## Install the RPM on Fedora

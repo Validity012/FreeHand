@@ -47,9 +47,11 @@ them well: with weaker models, traditional harnesses still do better ([Results](
 
 ## Install
 
-Supported platforms: **macOS and Linux**. The CLI and web interface also run in Linux under WSL2.
-**Native Windows: coming soon.** Desktop builds target macOS (Apple Silicon and Intel) and Linux (x64);
-see [desktop/README.md](desktop/README.md) for build details.
+Supported platforms: **macOS, Linux, and Windows 10/11 (x64)**. Windows runs natively through
+[Git for Windows](https://git-scm.com/download/win)' bash; no WSL is required. The CLI and web interface also run
+in Linux under WSL2. Desktop builds target macOS (Apple Silicon and Intel) and Linux (x64); the Windows desktop
+installer is not part of this phase. See [docs/windows.md](docs/windows.md) and
+[desktop/README.md](desktop/README.md) for build details.
 
 On macOS or Linux:
 

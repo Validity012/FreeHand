@@ -49,9 +49,10 @@ DeepSeek Harness와 비교한 결과, 실행한 모든 설정에서 가장 높�
 
 ## 설치
 
-지원 플랫폼은 **macOS와 Linux**입니다. CLI와 웹 인터페이스는 WSL2의 Linux에서도 실행됩니다. **네이티브 Windows는 곧
-지원될 예정입니다.** 데스크톱 빌드는 macOS(Apple Silicon 및 Intel)와 Linux(x64)를 대상으로 하며, 빌드에 관한 자세한
-내용은 [desktop/README.md](desktop/README.md)에 있습니다.
+지원 플랫폼은 **macOS, Linux, Windows 10/11(x64)**입니다. Windows는
+[Git for Windows](https://git-scm.com/download/win)의 bash로 네이티브 실행되며 WSL이 필요하지 않습니다. CLI와
+웹 인터페이스는 WSL2의 Linux에서도 실행됩니다. 데스크톱 빌드는 macOS(Apple Silicon 및 Intel)와 Linux(x64)를
+대상으로 하며, 자세한 내용은 [docs/windows.md](docs/windows.md)에 있습니다.
 
 macOS 또는 Linux에서는 다음 명령을 실행합니다.
 

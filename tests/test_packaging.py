@@ -101,3 +101,21 @@ def test_install_sh_builds_from_the_github_source_unless_told_otherwise(tmp_path
     log.unlink()
     run(FREEHAND_INSTALL_SPEC=str(tmp_path / "checkout"))
     assert f"tool install --upgrade --python 3.12 {tmp_path / 'checkout'}" in log.read_text()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="PowerShell installer")
+def test_install_ps1_builds_from_the_fork_source(tmp_path):
+    import subprocess
+    fake = tmp_path / "fake-bin"
+    fake.mkdir()
+    log = tmp_path / "uv-args"
+    uv = fake / "uv.cmd"
+    uv.write_text(f'@echo off\r\necho %* >> "{log}"\r\nif "%1 %2"=="tool dir" echo {tmp_path}\r\nexit /b 0\r\n')
+    script = Path(__file__).resolve().parents[1] / "install.ps1"
+    env = {k: v for k, v in os.environ.items() if k != "FREEHAND_INSTALL_SPEC"}
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                    "-Spec", str(tmp_path / "checkout")], check=True, capture_output=True, text=True,
+                   env={**env, "PATH": f"{fake};{env['PATH']}"})
+    logged = log.read_text()
+    assert "tool install --upgrade --python 3.12" in logged
+    assert str(tmp_path / "checkout") in logged

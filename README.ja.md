@@ -47,9 +47,10 @@ Codex、Claude Code、Gemini CLI、OpenCode、Pi、DeepSeek Harness と比較し
 
 ## インストール
 
-対応プラットフォームは **macOS と Linux** です。CLI と Web インターフェイスは WSL2 上の
-Linux でも動作します。**Windows へのネイティブ対応は近日予定です**。デスクトップ版のビルド対象は macOS（Apple Silicon と
-Intel）と Linux（x64）です。ビルドの詳細は [desktop/README.md](desktop/README.md) を参照してください。
+対応プラットフォームは **macOS、Linux、Windows 10/11（x64）** です。Windows は
+[Git for Windows](https://git-scm.com/download/win) の bash でネイティブに動作し、WSL は不要です。CLI と
+Web インターフェイスは WSL2 上の Linux でも動作します。デスクトップ版のビルド対象は macOS（Apple Silicon と
+Intel）と Linux（x64）です。詳細は [docs/windows.md](docs/windows.md) を参照してください。
 
 macOS または Linux の場合：
 

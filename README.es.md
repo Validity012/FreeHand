@@ -51,9 +51,10 @@ modelo sabe tomarlas bien: con modelos menos potentes, los arneses tradicionales
 
 ## Instalación
 
-Plataformas compatibles: **macOS y Linux**. La CLI y la interfaz web también funcionan en Linux dentro de WSL2.
-**Windows nativo: próximamente.** La aplicación de escritorio se compila para macOS (Apple Silicon e Intel) y Linux
-(x64); consulta [desktop/README.md](desktop/README.md) para ver los detalles de compilación.
+Plataformas compatibles: **macOS, Linux y Windows 10/11 (x64)**. Windows funciona de forma nativa con el bash de
+[Git for Windows](https://git-scm.com/download/win), sin WSL. La CLI y la interfaz web también funcionan en Linux
+dentro de WSL2. La aplicación de escritorio se compila para macOS (Apple Silicon e Intel) y Linux (x64); consulta
+[docs/windows.md](docs/windows.md) para ver los detalles.
 
 En macOS o Linux:
 

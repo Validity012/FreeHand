@@ -86,6 +86,37 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  windows:
+    name: Windows (${{ matrix.python }})
+    needs: [scope, quality]
+    if: needs.scope.outputs.full == 'true'
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - run: uv sync --locked --extra dev --python ${{ matrix.python }}
+      - run: npm ci
+        working-directory: desktop
+      - name: Use the runner's Git Bash
+        run: echo "FREEHAND_BASH=$env:ProgramFiles\Git\bin\bash.exe" >> $env:GITHUB_ENV
+      - run: >-
+          uv run --no-sync pytest -q
+          tests/test_platform_compat.py tests/test_windows_cli.py
+          tests/test_runtime.py tests/test_windows_smoke.py
+          tests/test_inputs.py tests/test_hardening.py
+          tests/test_windows_workbench.py --maxfail=20
+      - name: Install from the fork
+        run: .\install.ps1 -Spec .
+      - run: $env:Path = "$HOME\.local\bin;$env:Path"; freehand --version
+
   browser:
     name: Browser (${{ matrix.os }}, shard ${{ matrix.shard }}/3)
     needs: [scope, quality]
@@ -182,7 +213,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [scope, quality, core, browser, runtime-python39, install-script, desktop-dependencies]
+    needs: [scope, quality, core, windows, browser, runtime-python39, install-script, desktop-dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -51,9 +51,10 @@ modifications](CHANGELOG.md)
 
 ## Installation
 
-Plateformes prises en charge : **macOS et Linux**. La CLI et l'interface web fonctionnent aussi sous Linux dans WSL2.
-**Windows natif : bientôt disponible.** Les versions de bureau ciblent macOS (Apple Silicon et Intel) et Linux (x64) ;
-consultez [desktop/README.md](desktop/README.md) pour les détails de compilation.
+Plateformes prises en charge : **macOS, Linux et Windows 10/11 (x64)**. Windows fonctionne nativement avec le bash de
+[Git for Windows](https://git-scm.com/download/win), sans WSL. La CLI et l'interface web fonctionnent aussi sous Linux
+dans WSL2. Les versions de bureau ciblent macOS (Apple Silicon et Intel) et Linux (x64) ; consultez
+[docs/windows.md](docs/windows.md) pour les détails.
 
 Sur macOS ou Linux :
 
